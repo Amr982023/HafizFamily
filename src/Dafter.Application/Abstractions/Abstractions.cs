@@ -1,0 +1,63 @@
+namespace Dafter.Application.Abstractions;
+
+public interface IClock
+{
+    DateTimeOffset UtcNow { get; }
+}
+
+public interface IPasswordHasher
+{
+    string Hash(string password);
+    bool Verify(string password, string hash);
+}
+
+public interface IOtpService
+{
+    /// <summary>Returns the plaintext code to email and the hash to store. Never store the plaintext.</summary>
+    (string Code, string Hash) Generate();
+    string Hash(string code);
+    bool Matches(string code, string hash);
+}
+
+public interface IEmailSender
+{
+    Task SendAsync(string to, string subject, string body, CancellationToken cancellationToken = default);
+}
+
+public interface ICacheService
+{
+    /// <summary>
+    /// Reads through the cache. A cache failure or a miss runs the factory against the
+    /// database: the cache can never turn a working request into an error, and it can
+    /// never serve an empty value in place of a real one.
+    /// </summary>
+    Task<T> GetOrCreateAsync<T>(string key, Func<CancellationToken, Task<T>> factory,
+        TimeSpan? ttl = null, CancellationToken cancellationToken = default) where T : class;
+
+    Task RemoveAsync(string key, CancellationToken cancellationToken = default);
+}
+
+public interface IImageProcessor
+{
+    /// <summary>Decodes, auto-orients, strips metadata, resizes to at most 1600px wide and encodes WebP.</summary>
+    Task<ProcessedImage> ProcessAsync(Stream source, CancellationToken cancellationToken = default);
+}
+
+public sealed record ProcessedImage(byte[] Full, byte[] Thumbnail, int Width, int Height, string ContentType);
+
+public interface IImageStore
+{
+    Task<Guid> SaveAsync(Guid ownerId, ProcessedImage image, CancellationToken cancellationToken = default);
+    Task<StoredImage?> ReadAsync(Guid id, bool thumbnail, CancellationToken cancellationToken = default);
+}
+
+public sealed record StoredImage(byte[] Bytes, string ContentType, DateTimeOffset CreatedAt);
+
+public sealed record TokenPair(string AccessToken, DateTimeOffset AccessExpiresAt, string RefreshToken, DateTimeOffset RefreshExpiresAt);
+
+public interface ITokenIssuer
+{
+    TokenPair Issue(Guid memberId, string email, string role, string refreshToken);
+    string CreateRefreshToken();
+    string HashRefreshToken(string token);
+}

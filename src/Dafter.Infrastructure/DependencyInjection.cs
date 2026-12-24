@@ -1,0 +1,57 @@
+using Dafter.Application.Abstractions;
+using Dafter.Application.Auth;
+using Dafter.Application.Common;
+using Dafter.Infrastructure.Caching;
+using Dafter.Infrastructure.Email;
+using Dafter.Infrastructure.Images;
+using Dafter.Infrastructure.Persistence;
+using Dafter.Infrastructure.Security;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Dafter.Infrastructure;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
+    {
+        var relational = configuration.GetConnectionString("Relational")
+            ?? throw new InvalidOperationException("ConnectionStrings:Relational is not configured.");
+        var images = configuration.GetConnectionString("Images")
+            ?? throw new InvalidOperationException("ConnectionStrings:Images is not configured.");
+
+        services.AddDbContext<AppDbContext>(o => o.UseNpgsql(relational, npg => npg.EnableRetryOnFailure(3)));
+        services.AddDbContext<ImagesDbContext>(o => o.UseNpgsql(images, npg => npg.EnableRetryOnFailure(3)));
+
+        services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<AppDbContext>());
+
+        // One process-wide cache by default; point Caching:Redis at a free Redis instance to share it.
+        var redis = configuration.GetConnectionString("Redis");
+        if (!string.IsNullOrWhiteSpace(redis))
+            services.AddStackExchangeRedisCache(o => o.Configuration = redis);
+        else
+            services.AddDistributedMemoryCache();
+
+        services.AddSingleton<ICacheService, ResilientCacheService>();
+        services.AddSingleton<IClock, SystemClock>();
+        services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
+        services.AddSingleton<IOtpService, OtpService>();
+        services.AddSingleton<IImageProcessor, ImageSharpProcessor>();
+        services.AddScoped<IImageStore, DatabaseImageStore>();
+        services.AddScoped<IEmailSender, LoggingEmailSender>();
+        services.Configure<JwtOptions>(configuration.GetSection("Jwt"));
+        services.AddSingleton<ITokenIssuer, JwtTokenIssuer>();
+
+        services.AddScoped<RegisterHandler>();
+        services.AddScoped<VerifyEmailHandler>();
+        services.AddScoped<LoginHandler>();
+        services.AddScoped<RefreshHandler>();
+        services.AddScoped<ForgotPasswordHandler>();
+        services.AddScoped<ResetPasswordHandler>();
+        services.AddScoped<ActivateMemberHandler>();
+        services.AddScoped<MemberProfileReader>();
+
+        return services;
+    }
+}
