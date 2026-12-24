@@ -16,7 +16,7 @@ public sealed class ResilientCacheService(IDistributedCache cache, ILogger<Resil
     private static readonly ConcurrentDictionary<string, SemaphoreSlim> Locks = new();
     private static readonly TimeSpan DefaultTtl = TimeSpan.FromMinutes(5);
 
-    public async Task<T> GetOrCreateAsync<T>(string key, Func<CancellationToken, Task<T>> factory,
+    public async Task<T?> GetOrCreateAsync<T>(string key, Func<CancellationToken, Task<T?>> factory,
         TimeSpan? ttl = null, CancellationToken cancellationToken = default) where T : class
     {
         var cached = await TryReadAsync<T>(key, cancellationToken);

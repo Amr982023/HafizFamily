@@ -18,9 +18,9 @@ public sealed class ResilientCacheTests
         var service = Create(cache);
         var calls = 0;
 
-        var value = await service.GetOrCreateAsync("k", _ => { calls++; return Task.FromResult(new Payload("db")); });
+        var value = await service.GetOrCreateAsync("k", _ => { calls++; return Task.FromResult<Payload?>(new Payload("db")); });
 
-        Assert.Equal("db", value.Value);
+        Assert.Equal("db", value!.Value);
         Assert.Equal(1, calls);
     }
 
@@ -31,11 +31,11 @@ public sealed class ResilientCacheTests
         var service = Create(cache);
         var calls = 0;
 
-        await service.GetOrCreateAsync("k", _ => { calls++; return Task.FromResult(new Payload("db")); });
-        var second = await service.GetOrCreateAsync("k", _ => { calls++; return Task.FromResult(new Payload("db")); });
+        await service.GetOrCreateAsync("k", _ => { calls++; return Task.FromResult<Payload?>(new Payload("db")); });
+        var second = await service.GetOrCreateAsync("k", _ => { calls++; return Task.FromResult<Payload?>(new Payload("db")); });
 
         Assert.Equal(1, calls);
-        Assert.Equal("db", second.Value);
+        Assert.Equal("db", second!.Value);
     }
 
     [Fact]
@@ -45,8 +45,8 @@ public sealed class ResilientCacheTests
         var service = Create(cache);
         var calls = 0;
 
-        await service.GetOrCreateAsync<Payload>("missing", _ => { calls++; return Task.FromResult<Payload>(null!); });
-        await service.GetOrCreateAsync<Payload>("missing", _ => { calls++; return Task.FromResult<Payload>(null!); });
+        await service.GetOrCreateAsync<Payload>("missing", _ => { calls++; return Task.FromResult<Payload?>(null); });
+        await service.GetOrCreateAsync<Payload>("missing", _ => { calls++; return Task.FromResult<Payload?>(null); });
 
         Assert.Equal(2, calls);
     }
@@ -58,7 +58,7 @@ public sealed class ResilientCacheTests
         await cache.SetAsync("k", System.Text.Encoding.UTF8.GetBytes("{not json"), new DistributedCacheEntryOptions());
         var service = Create(cache);
 
-        var value = await service.GetOrCreateAsync("k", _ => Task.FromResult(new Payload("db")));
-        Assert.Equal("db", value.Value);
+        var value = await service.GetOrCreateAsync("k", _ => Task.FromResult<Payload?>(new Payload("db")));
+        Assert.Equal("db", value!.Value);
     }
 }

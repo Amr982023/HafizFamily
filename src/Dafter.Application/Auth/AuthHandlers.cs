@@ -251,6 +251,6 @@ public sealed class MemberProfileReader(IAppDbContext db, ICacheService cache)
         cache.GetOrCreateAsync(CacheKeys.MemberProfile(memberId), async token =>
         {
             var member = await db.Members.AsNoTracking().FirstOrDefaultAsync(m => m.Id == memberId, token);
-            return member is null ? null! : AuthRules.ToProfile(member);
+            return member is null ? null : AuthRules.ToProfile(member);
         }, TimeSpan.FromMinutes(5), ct);
 }

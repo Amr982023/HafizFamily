@@ -31,7 +31,7 @@ public interface ICacheService
     /// database: the cache can never turn a working request into an error, and it can
     /// never serve an empty value in place of a real one.
     /// </summary>
-    Task<T> GetOrCreateAsync<T>(string key, Func<CancellationToken, Task<T>> factory,
+    Task<T?> GetOrCreateAsync<T>(string key, Func<CancellationToken, Task<T?>> factory,
         TimeSpan? ttl = null, CancellationToken cancellationToken = default) where T : class;
 
     Task RemoveAsync(string key, CancellationToken cancellationToken = default);
