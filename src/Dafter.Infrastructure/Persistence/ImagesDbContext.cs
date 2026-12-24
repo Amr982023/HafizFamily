@@ -6,6 +6,7 @@ namespace Dafter.Infrastructure.Persistence;
 public sealed class ImagesDbContext(DbContextOptions<ImagesDbContext> options) : DbContext(options)
 {
     public DbSet<ImageAsset> Images => Set<ImageAsset>();
+    public DbSet<AudioAsset> Audio => Set<AudioAsset>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -19,7 +20,26 @@ public sealed class ImagesDbContext(DbContextOptions<ImagesDbContext> options) :
             e.HasIndex(x => x.OwnerId);
             e.HasIndex(x => x.CreatedAt);
         });
+
+        modelBuilder.Entity<AudioAsset>(e =>
+        {
+            e.ToTable("audio");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.ContentType).HasMaxLength(64).IsRequired();
+            e.Property(x => x.Bytes).IsRequired();
+            e.HasIndex(x => x.OwnerId);
+        });
     }
+}
+
+public sealed class AudioAsset
+{
+    public Guid Id { get; set; }
+    public Guid OwnerId { get; set; }
+    public string ContentType { get; set; } = "audio/mpeg";
+    public int DurationSeconds { get; set; }
+    public byte[] Bytes { get; set; } = [];
+    public DateTimeOffset CreatedAt { get; set; }
 }
 
 public sealed class ImageAsset

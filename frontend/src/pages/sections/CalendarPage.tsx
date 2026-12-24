@@ -1,0 +1,118 @@
+import { useEffect, useState } from 'react';
+import { calendar, type Birthday, type CalEvent } from '../../api/endpoints';
+import { SECTIONS } from '../../sections';
+import { SectionPage } from './SectionPage';
+
+const section = SECTIONS.find((s) => s.key === 'calendar')!;
+const WEEKDAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+
+export function CalendarPage() {
+  const now = new Date();
+  const [year, setYear] = useState(now.getFullYear());
+  const [month, setMonth] = useState(now.getMonth() + 1);
+  const [events, setEvents] = useState<CalEvent[]>([]);
+  const [birthdays, setBirthdays] = useState<Birthday[]>([]);
+  const [form, setForm] = useState({ title: '', startsAt: '', place: '' });
+  const [error, setError] = useState<string | null>(null);
+
+  async function load() {
+    try {
+      const [list, upcoming] = await Promise.all([calendar.month(year, month), calendar.upcoming()]);
+      setEvents(list);
+      setBirthdays(upcoming.birthdays);
+    } catch {
+      setError('التقويم مش راضي يفتح.');
+    }
+  }
+
+  useEffect(() => {
+    void load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [year, month]);
+
+  async function add(event: React.FormEvent) {
+    event.preventDefault();
+    if (!form.title.trim() || !form.startsAt) return;
+    try {
+      await calendar.create({ title: form.title, startsAt: new Date(form.startsAt).toISOString(), place: form.place || undefined, kind: 'Gathering' });
+      setForm({ title: '', startsAt: '', place: '' });
+      await load();
+    } catch {
+      setError('المناسبة متسجلتش.');
+    }
+  }
+
+  const first = new Date(year, month - 1, 1);
+  const lead = first.getDay();
+  const days = new Date(year, month, 0).getDate();
+  const cells: Array<number | null> = [...Array(lead).fill(null), ...Array.from({ length: days }, (_, i) => i + 1)];
+  const monthName = first.toLocaleDateString('ar-EG', { month: 'long', year: 'numeric' });
+
+  return (
+    <SectionPage
+      section={section}
+      left={
+        <div>
+          <div className="hand" style={{ fontSize: 24 }}>اللي جاي</div>
+          <div style={{ marginTop: 10 }}>
+            {events.length === 0 && <div className="small">مفيش مناسبات الشهر ده.</div>}
+            {events.map((event) => (
+              <div key={event.id} className="card" style={{ marginBottom: 8 }}>
+                <div className="t1" style={{ fontSize: 15 }}>{event.title}</div>
+                <div className="t2">{new Date(event.startsAt).toLocaleDateString('ar-EG')}{event.place ? ` · ${event.place}` : ''}</div>
+                <div className="tiny" style={{ marginTop: 4 }}>{event.yes} جايين · {event.maybe} ممكن · {event.headcount} فرد</div>
+                <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
+                  {['Yes', 'Maybe', 'No'].map((answer) => (
+                    <button key={answer} className={`chip ${event.myAnswer === answer ? 'chip--gold' : ''}`}
+                      onClick={() => calendar.rsvp(event.id, answer).then(load)} style={{ cursor: 'pointer' }}>
+                      {answer === 'Yes' ? 'جاي' : answer === 'Maybe' ? 'ممكن' : 'مش جاي'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+            <div className="hand" style={{ fontSize: 20, marginTop: 12 }}>أعياد ميلاد قريبة</div>
+            {birthdays.map((b) => (
+              <div key={b.memberId} className="row">
+                <div className="grow"><div className="t1" style={{ fontSize: 14 }}>{b.name}</div><div className="t2">{b.birthDate} · بيكمل {b.turning}</div></div>
+              </div>
+            ))}
+          </div>
+        </div>
+      }
+    >
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <button className="btn btn--ghost" style={{ padding: '4px 12px' }} onClick={() => { const d = new Date(year, month - 2, 1); setYear(d.getFullYear()); setMonth(d.getMonth() + 1); }}>‹</button>
+        <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 20 }}>{monthName}</div>
+        <button className="btn btn--ghost" style={{ padding: '4px 12px' }} onClick={() => { const d = new Date(year, month, 1); setYear(d.getFullYear()); setMonth(d.getMonth() + 1); }}>›</button>
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 3, marginTop: 10 }}>
+        {WEEKDAYS.map((day) => <div key={day} className="tiny" style={{ textAlign: 'center' }}>{day}</div>)}
+        {cells.map((day, index) => {
+          const dayEvents = day ? events.filter((e) => new Date(e.startsAt).getDate() === day) : [];
+          const isToday = day === now.getDate() && month === now.getMonth() + 1 && year === now.getFullYear();
+          return (
+            <div key={index} style={{ minHeight: 52, border: `1px solid rgba(120,100,70,${day ? 0.22 : 0.08})`, borderRadius: 5, padding: 3, background: isToday ? 'rgba(196,154,78,.13)' : 'rgba(255,253,246,.55)' }}>
+              {day && <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 12 }}>{day}</div>}
+              {dayEvents.map((e) => <div key={e.id} className="tiny" style={{ color: '#7a4a44', fontSize: 9 }}>• {e.title}</div>)}
+            </div>
+          );
+        })}
+      </div>
+
+      <form className="card" style={{ marginTop: 12 }} onSubmit={add}>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="اسم المناسبة"
+            style={{ flex: 1, minWidth: 150, height: 40, borderRadius: 8, border: '1px solid rgba(120,100,70,.3)', padding: '0 10px', background: 'rgba(255,255,255,.6)' }} />
+          <input type="datetime-local" value={form.startsAt} onChange={(e) => setForm({ ...form, startsAt: e.target.value })}
+            style={{ height: 40, borderRadius: 8, border: '1px solid rgba(120,100,70,.3)', padding: '0 10px', background: 'rgba(255,255,255,.6)' }} />
+          <input value={form.place} onChange={(e) => setForm({ ...form, place: e.target.value })} placeholder="المكان"
+            style={{ width: 150, height: 40, borderRadius: 8, border: '1px solid rgba(120,100,70,.3)', padding: '0 10px', background: 'rgba(255,255,255,.6)' }} />
+          <button className="btn btn--gold" type="submit">أضف مناسبة</button>
+        </div>
+      </form>
+      {error && <div className="form-error">{error}</div>}
+    </SectionPage>
+  );
+}

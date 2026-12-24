@@ -1,9 +1,26 @@
+# build output
 bin/
 obj/
-*.user
+publish/
+dist/
+TestResults/
+coverage/
+
+# local settings and secrets
+appsettings.Local.json
+appsettings.Development.json
+.env
+*.pfx
+
+# local databases and logs
+*.db
+*.db-shm
+*.db-wal
+*.log
+
+# tooling
 .vs/
 .vscode/
-appsettings.Local.json
-appsettings.Production.json
+.idea/
 node_modules/
-dist/
+*.user

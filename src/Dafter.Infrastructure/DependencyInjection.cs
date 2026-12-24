@@ -52,6 +52,42 @@ public static class DependencyInjection
         services.AddScoped<ActivateMemberHandler>();
         services.AddScoped<MemberProfileReader>();
 
+        // Sections
+        services.AddScoped<Dafter.Application.Feed.FeedReader>();
+        services.AddScoped<Dafter.Application.Feed.CreatePostHandler>();
+        services.AddScoped<Dafter.Application.Feed.AddCommentHandler>();
+        services.AddScoped<Dafter.Application.Feed.ReactHandler>();
+        services.AddScoped<Dafter.Application.Feed.DeletePostHandler>();
+
+        services.AddScoped<Dafter.Application.Kitchen.KitchenReader>();
+        services.AddScoped<Dafter.Application.Kitchen.AddDishHandler>();
+        services.AddScoped<Dafter.Application.Kitchen.VoteDishHandler>();
+
+        services.AddScoped<Dafter.Application.Memories.MemoryReader>();
+        services.AddScoped<Dafter.Application.Memories.CreateMemoryHandler>();
+        services.AddScoped<Dafter.Application.Memories.GuessGameHandler>();
+        services.AddScoped<Dafter.Application.Memories.AddVoiceStoryHandler>();
+
+        services.AddScoped<Dafter.Application.Chat.ChatReader>();
+        services.AddScoped<Dafter.Application.Chat.SendMessageHandler>();
+        services.AddScoped<Dafter.Application.Chat.ReactToMessageHandler>();
+        services.AddScoped<Dafter.Application.Chat.DeleteMessageHandler>();
+
+        services.AddScoped<Dafter.Application.Tree.TreeReader>();
+        services.AddScoped<Dafter.Application.Tree.TreeWriteHandler>();
+
+        services.AddScoped<Dafter.Application.Calendar.CalendarReader>();
+        services.AddScoped<Dafter.Application.Calendar.EventWriteHandler>();
+
+        services.AddScoped<Dafter.Application.Directory.DirectoryReader>();
+        services.AddScoped<Dafter.Application.Directory.TrustWriteHandler>();
+
+        services.AddScoped<Dafter.Application.Market.MarketReader>();
+        services.AddScoped<Dafter.Application.Market.MarketWriteHandler>();
+
+        services.AddSingleton<Dafter.Application.Book.IBookExporter, Dafter.Infrastructure.Book.QuestBookExporter>();
+        services.AddScoped<Dafter.Application.Book.BookAssembler>();
+
         return services;
     }
 }

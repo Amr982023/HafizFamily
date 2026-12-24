@@ -1,0 +1,87 @@
+import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { AuthProvider, useAuth } from './auth/AuthContext';
+import { LoginPage } from './pages/auth/LoginPage';
+import { RegisterPage } from './pages/auth/RegisterPage';
+import { VerifyPage } from './pages/auth/VerifyPage';
+import { ForgotPage } from './pages/auth/ForgotPage';
+import { ResetPage } from './pages/auth/ResetPage';
+import { SECTIONS } from './sections';
+import { FeedPage } from './pages/sections/FeedPage';
+import { ChatPage } from './pages/sections/ChatPage';
+import { KitchenPage } from './pages/sections/KitchenPage';
+import { MemoriesPage } from './pages/sections/MemoriesPage';
+import { TreePage } from './pages/sections/TreePage';
+import { CalendarPage } from './pages/sections/CalendarPage';
+import { NumbersPage } from './pages/sections/NumbersPage';
+import { TrustPage } from './pages/sections/TrustPage';
+import { MapPage } from './pages/sections/MapPage';
+import { MarketPage } from './pages/sections/MarketPage';
+import { BookPage } from './pages/sections/BookPage';
+import { ProfilePage } from './pages/ProfilePage';
+
+const PAGES = {
+  feed: FeedPage,
+  kitchen: KitchenPage,
+  memories: MemoriesPage,
+  chat: ChatPage,
+  tree: TreePage,
+  calendar: CalendarPage,
+  numbers: NumbersPage,
+  trust: TrustPage,
+  map: MapPage,
+  market: MarketPage,
+  book: BookPage,
+} as const;
+
+function Splash() {
+  return (
+    <div className="desk">
+      <div className="small hand" style={{ fontSize: 20 }}>بنفتح الدفتر…</div>
+    </div>
+  );
+}
+
+function Protected({ children }: { children: React.ReactNode }) {
+  const { member, loading } = useAuth();
+  if (loading) return <Splash />;
+  if (!member) return <Navigate to="/login" replace />;
+  return <>{children}</>;
+}
+
+function PublicOnly({ children }: { children: React.ReactNode }) {
+  const { member, loading } = useAuth();
+  if (loading) return <Splash />;
+  if (member) return <Navigate to="/" replace />;
+  return <>{children}</>;
+}
+
+export function App() {
+  return (
+    <HashRouter>
+      <AuthProvider>
+        <Routes>
+          <Route path="/login" element={<PublicOnly><LoginPage /></PublicOnly>} />
+          <Route path="/register" element={<PublicOnly><RegisterPage /></PublicOnly>} />
+          <Route path="/verify" element={<VerifyPage />} />
+          <Route path="/forgot" element={<PublicOnly><ForgotPage /></PublicOnly>} />
+          <Route path="/reset" element={<ResetPage />} />
+
+          {SECTIONS.map((section) => {
+            const Page = PAGES[section.key];
+            return (
+              <Route
+                key={section.key}
+                path={section.path}
+                element={<Protected><Page /></Protected>}
+              />
+            );
+          })}
+
+          <Route path="/profile" element={<Protected><ProfilePage /></Protected>} />
+
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </AuthProvider>
+    </HashRouter>
+  );
+}

@@ -37,6 +37,15 @@ public sealed class Member
     public Guid? ActivatedBy { get; private set; }
     public DateTimeOffset? LastLoginAt { get; private set; }
 
+    // Profile the sections read from: tree placement, calendar birthdays, numbers, map.
+    public string? Branch { get; private set; }
+    public string? Relation { get; private set; }
+    public DateOnly? BirthDate { get; private set; }
+    public string? City { get; private set; }
+    public Guid? AvatarImageId { get; private set; }
+    public bool NumbersOptIn { get; private set; }
+    public bool MapOptIn { get; private set; }
+
     public bool IsEmailVerified => EmailVerifiedAt is not null;
     public bool IsActive => Status == MemberStatus.Active && IsEmailVerified;
 
@@ -76,6 +85,20 @@ public sealed class Member
     public void RecordLogin(DateTimeOffset now) => LastLoginAt = now;
 
     public void SetPhone(string? phone) => Phone = string.IsNullOrWhiteSpace(phone) ? null : phone.Trim();
+
+    public void UpdateProfile(string? branch, string? relation, DateOnly? birthDate, string? city)
+    {
+        Branch = string.IsNullOrWhiteSpace(branch) ? null : branch.Trim();
+        Relation = string.IsNullOrWhiteSpace(relation) ? null : relation.Trim();
+        BirthDate = birthDate;
+        City = string.IsNullOrWhiteSpace(city) ? null : city.Trim();
+    }
+
+    public void SetNumbersOptIn(bool optIn) => NumbersOptIn = optIn;
+
+    public void SetMapOptIn(bool optIn) => MapOptIn = optIn;
+
+    public void SetAvatar(Guid? imageId) => AvatarImageId = imageId;
 
     private static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();
 }

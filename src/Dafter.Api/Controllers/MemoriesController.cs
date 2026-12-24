@@ -1,0 +1,47 @@
+using Dafter.Application.Memories;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Dafter.Api.Controllers;
+
+[Route("api/memories")]
+[Authorize]
+public sealed class MemoriesController(MemoryReader reader, CreateMemoryHandler create, GuessGameHandler games, AddVoiceStoryHandler stories) : ApiControllerBase
+{
+    [HttpGet]
+    public async Task<IActionResult> List([FromQuery] int? year, CancellationToken ct) => Ok(await reader.ListAsync(year, ct));
+
+    [HttpGet("years")]
+    public async Task<IActionResult> Years(CancellationToken ct) => Ok(await reader.YearsAsync(ct));
+
+    [HttpPost]
+    public async Task<IActionResult> Create([FromBody] MemoryRequest request, CancellationToken ct) =>
+        CreatedFrom(await create.HandleAsync(MemberId, request.Year, request.Title, request.Body, request.ImageIds, ct), "/api/memories");
+
+    [HttpGet("games")]
+    public async Task<IActionResult> Games(CancellationToken ct) => Ok(await reader.GamesAsync(MemberId, ct));
+
+    [HttpPost("games")]
+    public async Task<IActionResult> OpenGame([FromBody] GameRequest request, CancellationToken ct) =>
+        CreatedFrom(await games.OpenAsync(MemberId, request.ImageId, request.Hint, ct), "/api/memories/games");
+
+    [HttpPost("games/{id:guid}/guess")]
+    public async Task<IActionResult> Guess(Guid id, [FromBody] GuessRequest request, CancellationToken ct) =>
+        FromResult(await games.GuessAsync(MemberId, id, request.Text, ct));
+
+    [HttpPost("games/{id:guid}/reveal")]
+    public async Task<IActionResult> Reveal(Guid id, [FromBody] GuessRequest request, CancellationToken ct) =>
+        FromResult(await games.RevealAsync(MemberId, IsAdmin, id, request.Text, ct));
+
+    [HttpGet("stories")]
+    public async Task<IActionResult> Stories(CancellationToken ct) => Ok(await reader.StoriesAsync(ct));
+
+    [HttpPost("stories")]
+    public async Task<IActionResult> AddStory([FromBody] StoryRequest request, CancellationToken ct) =>
+        CreatedFrom(await stories.HandleAsync(MemberId, request.WeekKey, request.Title, request.AudioId, request.DurationSeconds, ct), "/api/memories/stories");
+}
+
+public sealed record MemoryRequest(int Year, string Title, string Body, IReadOnlyList<Guid>? ImageIds);
+public sealed record GameRequest(Guid ImageId, string? Hint);
+public sealed record GuessRequest(string Text);
+public sealed record StoryRequest(string WeekKey, string Title, Guid AudioId, int DurationSeconds);

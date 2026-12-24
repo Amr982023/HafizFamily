@@ -1,0 +1,71 @@
+:root {
+  --paper: #f7f1e1;
+  --paper-right: #faf5e8;
+  --paper-left: #f4eddb;
+  --rule: rgba(120, 150, 150, 0.3);
+  --margin-line: #c9705c;
+  --ink: #2a251f;
+  --ink-soft: #6e6455;
+  --ink-faint: #9a8f7d;
+  --gold: #c49a4e;
+  --gold-light: #e0c489;
+  --leather: #43291f;
+  --leather-dark: #2e1b14;
+  --stamp: #8e3b2e;
+  --line: 28px;
+
+  --tab-feed: #c0714f;
+  --tab-kitchen: #ce9a3e;
+  --tab-memories: #87975a;
+  --tab-chat: #4e8480;
+  --tab-tree: #7a6b9b;
+  --tab-calendar: #b0524a;
+  --tab-numbers: #6c8aa0;
+  --tab-trust: #8a6e5c;
+  --tab-map: #6e8c6a;
+  --tab-market: #a85f72;
+  --tab-book: #9a7b4f;
+
+  --font-display: 'Amiri', serif;
+  --font-hand: 'Aref Ruqaa', serif;
+  --font-ui: 'Cairo', system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  font-family: var(--font-ui);
+  color: var(--ink);
+  background:
+    radial-gradient(1200px 600px at 20% 10%, rgba(255, 255, 255, 0.45), transparent 60%),
+    radial-gradient(900px 500px at 90% 90%, rgba(120, 90, 60, 0.18), transparent 60%),
+    linear-gradient(150deg, #dcd2c1, #cfc3ae 55%, #c6b9a2);
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}

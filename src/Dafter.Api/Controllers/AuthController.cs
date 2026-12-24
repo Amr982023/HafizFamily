@@ -58,8 +58,12 @@ public sealed class AuthController(
     [EnableRateLimiting("otp")]
     public async Task<IActionResult> ForgotPassword(ForgotPasswordRequest request, CancellationToken ct)
     {
-        await forgot.HandleAsync(request, Ip, ct);
-        return Accepted(new { message = "If that address has an account, a code is on its way." });
+        var result = await forgot.HandleAsync(request, Ip, ct);
+        return Accepted(new
+        {
+            otpBindingId = result.Value,
+            message = "If that address has an account, a code is on its way."
+        });
     }
 
     [HttpPost("reset-password")]
