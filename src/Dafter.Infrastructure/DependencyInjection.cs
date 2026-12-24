@@ -37,7 +37,7 @@ public static class DependencyInjection
         services.AddSingleton<IClock, SystemClock>();
         services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
         services.AddSingleton<IOtpService, OtpService>();
-        services.AddSingleton<IImageProcessor, ImageSharpProcessor>();
+        services.AddSingleton<IImageProcessor, SkiaImageProcessor>();
         services.AddScoped<IImageStore, DatabaseImageStore>();
         services.AddScoped<IEmailSender, LoggingEmailSender>();
         services.Configure<JwtOptions>(configuration.GetSection("Jwt"));
