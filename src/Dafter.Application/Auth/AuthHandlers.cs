@@ -106,6 +106,11 @@ public sealed class LoginHandler(IAppDbContext db, IPasswordHasher hasher, IToke
         var normalized = AuthRules.Normalize(request.Email);
         var member = await db.Members.FirstOrDefaultAsync(m => m.Email == normalized, ct);
 
+        // An account that only knows Google has no password here: say so instead of
+        // pretending the password was wrong.
+        if (member is not null && !member.HasPassword)
+            return Result<AuthResponse>.Fail("auth.use_google", "This account signs in with Google. Use the Google button.");
+
         // Same answer for an unknown email and a wrong password: no account enumeration.
         if (member is null || !hasher.Verify(request.Password, member.PasswordHash))
             return Result<AuthResponse>.Fail("auth.invalid_credentials", "Email or password is wrong.");
@@ -261,4 +266,68 @@ public sealed class MemberProfileReader(IAppDbContext db, ICacheService cache)
             var member = await db.Members.AsNoTracking().FirstOrDefaultAsync(m => m.Id == memberId, token);
             return member is null ? null : AuthRules.ToProfile(member);
         }, TimeSpan.FromMinutes(5), ct);
+}
+
+/// <summary>
+/// Google sign-in. The ID token is already verified before this runs - signature, issuer,
+/// audience and expiry are checked by the Google bearer scheme - so all that is left is
+/// deciding what the account is. A new Google account skips the email code (Google proved
+/// the address) but still stops at the admin, exactly like the email signup path.
+/// </summary>
+public sealed class GoogleSignInHandler(IAppDbContext db, ITokenIssuer tokens, IClock clock, ICacheService cache)
+{
+    public async Task<Result<GoogleSignInOutcome>> HandleAsync(GoogleSignInRequest request, CancellationToken ct)
+    {
+        if (AuthRules.ValidateEmail(request.Email) is { } emailError)
+            return Result<GoogleSignInOutcome>.Fail(emailError.Code, emailError.Message);
+
+        if (!request.EmailVerified)
+            return Result<GoogleSignInOutcome>.Fail("auth.google_email_unverified",
+                "Google did not confirm this address, so it cannot sign in here.");
+
+        var normalized = AuthRules.Normalize(request.Email);
+        var now = clock.UtcNow;
+        var member = await db.Members.FirstOrDefaultAsync(m => m.Email == normalized, ct);
+        var created = false;
+        var verifiedNow = false;
+
+        if (member is null)
+        {
+            var name = string.IsNullOrWhiteSpace(request.FullName) ? normalized.Split('@')[0] : request.FullName!;
+            member = Member.RegisterWithGoogle(name, normalized, now);
+            db.Members.Add(member);
+            created = true;
+        }
+        else if (!member.IsEmailVerified)
+        {
+            // Google just proved the address the email path would have sent a code for.
+            member.MarkEmailVerified(now);
+            verifiedNow = true;
+        }
+
+        if (!member.IsActive)
+        {
+            await db.SaveChangesAsync(ct);
+
+            // The admin is the only one who can let them in, so the admin is told.
+            if (created || verifiedNow)
+                await Dafter.Application.Notifications.Notifier.ToAdminsAsync(db, clock,
+                    Dafter.Domain.Notifications.NotificationKind.MemberPending, "admin",
+                    $"{member.FullName} مستني تفعيل", member.Email, member.Id, ct);
+
+            return Result<GoogleSignInOutcome>.Ok(new GoogleSignInOutcome(null, member.Id, created));
+        }
+
+        var refresh = tokens.CreateRefreshToken();
+        var pair = tokens.Issue(member.Id, member.Email, member.Role.ToString(), refresh);
+
+        db.RefreshTokens.Add(new RefreshToken(Guid.NewGuid(), member.Id, tokens.HashRefreshToken(refresh), now, pair.RefreshExpiresAt));
+        member.RecordLogin(now);
+        await db.SaveChangesAsync(ct);
+        await cache.RemoveAsync(CacheKeys.MemberProfile(member.Id), ct);
+
+        var session = new AuthResponse(AuthRules.ToProfile(member), pair.AccessToken, pair.AccessExpiresAt,
+            pair.RefreshToken, pair.RefreshExpiresAt);
+        return Result<GoogleSignInOutcome>.Ok(new GoogleSignInOutcome(session, member.Id, created));
+    }
 }

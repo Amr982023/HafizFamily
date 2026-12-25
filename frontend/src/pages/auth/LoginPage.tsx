@@ -1,20 +1,45 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AuthShell } from '../../layout/AuthShell';
+import { GoogleButton } from '../../components/GoogleButton';
 import { useAuth } from '../../auth/AuthContext';
 import { ApiError } from '../../api/client';
 
 export function LoginPage() {
-  const { login, member } = useAuth();
+  const { login, loginWithGoogle, member } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (member) navigate('/', { replace: true });
   }, [member, navigate]);
+
+  const google = useCallback(
+    async (credential: string) => {
+      setBusy(true);
+      setError(null);
+      setNotice(null);
+      try {
+        const pending = await loginWithGoogle(credential);
+        if (pending) setNotice(pending);
+        else navigate('/', { replace: true });
+      } catch (caught) {
+        const apiError = caught as ApiError;
+        setError(
+          apiError.code === 'auth.inactive'
+            ? 'حسابك مستني تفعيل الأدمن. هيفتح أول ما يفعّله.'
+            : apiError.message,
+        );
+      } finally {
+        setBusy(false);
+      }
+    },
+    [loginWithGoogle, navigate],
+  );
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -59,12 +84,14 @@ export function LoginPage() {
           <input id="password" type="password" required dir="ltr" value={password} onChange={(e) => setPassword(e.target.value)} />
         </div>
         {error && <div className="form-error">{error}</div>}
+        {notice && <div className="form-note">{notice}</div>}
         <div style={{ marginTop: 20 }}>
           <button className="btn btn--gold" type="submit" disabled={busy}>
             {busy ? 'بنفتح الدفتر…' : 'دخول'}
           </button>
         </div>
       </form>
+      <GoogleButton text="continue_with" onCredential={google} />
     </AuthShell>
   );
 }

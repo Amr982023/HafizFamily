@@ -1,9 +1,11 @@
 using System.Security.Claims;
 using Dafter.Application.Auth;
 using Dafter.Application.Common;
+using Dafter.Infrastructure.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Options;
 
 namespace Dafter.Api.Controllers;
 
@@ -16,7 +18,9 @@ public sealed class AuthController(
     RefreshHandler refresh,
     ForgotPasswordHandler forgot,
     ResetPasswordHandler reset,
-    MemberProfileReader profiles) : ControllerBase
+    MemberProfileReader profiles,
+    GoogleSignInHandler googleSignIn,
+    IOptions<GoogleOptions> google) : ControllerBase
 {
     private string? Ip => HttpContext.Connection.RemoteIpAddress?.ToString();
 
@@ -74,6 +78,41 @@ public sealed class AuthController(
         return result.Match<IActionResult>(
             _ => NoContent(),
             error => Problem(statusCode: StatusCodes.Status400BadRequest, title: error.Code, detail: error.Message));
+    }
+
+    /// <summary>
+    /// Google sign-in and sign-up in one door. The bearer token is a Google ID token; the
+    /// Google scheme has already checked its signature, issuer, audience and expiry, so the
+    /// claims here are Google's own word about the person. Signup still ends at the admin.
+    /// </summary>
+    [HttpPost("google")]
+    [EnableRateLimiting("auth")]
+    [Authorize(AuthenticationSchemes = GoogleOptions.Scheme)]
+    public async Task<IActionResult> Google(CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(google.Value.ClientId))
+            return Problem(statusCode: StatusCodes.Status503ServiceUnavailable, title: "auth.google_disabled",
+                detail: "Google sign-in is not configured on this server.");
+
+        var email = User.FindFirstValue("email") ?? User.FindFirstValue(ClaimTypes.Email);
+        if (string.IsNullOrWhiteSpace(email))
+            return Problem(statusCode: StatusCodes.Status400BadRequest, title: "auth.google_no_email",
+                detail: "Google did not share an address, so there is no account to match.");
+
+        var verified = bool.TryParse(User.FindFirstValue("email_verified"), out var confirmed) && confirmed;
+        var result = await googleSignIn.HandleAsync(
+            new GoogleSignInRequest(email, User.FindFirstValue("name"), verified), ct);
+
+        if (!result.IsSuccess)
+            return Problem(statusCode: StatusCodes.Status400BadRequest, title: result.Error!.Code, detail: result.Error.Message);
+
+        var outcome = result.Value!;
+        if (outcome.Session is { } session) return Ok(session);
+
+        return Accepted(new GoogleSignInPending(outcome.MemberId, outcome.Created,
+            outcome.Created
+                ? "حسابك اتعمل بجوجل. الأدمن هيفعّله، وبعد كده تدخل عادي."
+                : "حسابك مستني تفعيل الأدمن. هيفتح أول ما يفعّله."));
     }
 
     [Authorize]

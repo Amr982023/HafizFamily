@@ -23,6 +23,13 @@ export interface RegisterResponse {
   message: string;
 }
 
+/** Google made the account, but the admin has not opened the door yet. */
+export interface GooglePending {
+  memberId: string;
+  created: boolean;
+  message: string;
+}
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -106,7 +113,7 @@ export async function request<T>(
 ): Promise<T> {
   const headers = new Headers(init.headers);
   if (init.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
-  if (accessToken) headers.set('Authorization', `Bearer ${accessToken}`);
+  if (accessToken && !headers.has('Authorization')) headers.set('Authorization', `Bearer ${accessToken}`);
 
   const response = await fetch(`${BASE}${path}`, { ...init, headers });
 
@@ -130,6 +137,13 @@ export const api = {
 
   login: (payload: { email: string; password: string }) =>
     request<AuthResponse>('/api/auth/login', { method: 'POST', body: JSON.stringify(payload) }),
+
+  /** The credential is Google's ID token; the API checks it and answers with our own session. */
+  googleSignIn: (credential: string) =>
+    request<AuthResponse | GooglePending>('/api/auth/google', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${credential}` },
+    }),
 
   forgot: (payload: { email: string }) =>
     request<unknown>('/api/auth/forgot-password', { method: 'POST', body: JSON.stringify(payload) }),

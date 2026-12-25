@@ -50,8 +50,22 @@ public sealed class Member
     public bool IsEmailVerified => EmailVerifiedAt is not null;
     public bool IsActive => Status == MemberStatus.Active && IsEmailVerified;
 
+    /// <summary>False for an account that only ever signs in with Google.</summary>
+    public bool HasPassword => !string.IsNullOrEmpty(PasswordHash);
+
     public static Member Register(string fullName, string email, string passwordHash, DateTimeOffset now) =>
         new(Guid.NewGuid(), fullName.Trim(), NormalizeEmail(email), passwordHash, now);
+
+    /// <summary>
+    /// A member who arrived through Google: no password to keep, and Google already proved
+    /// the address, so the email gate is behind them. The admin's activation still is not.
+    /// </summary>
+    public static Member RegisterWithGoogle(string fullName, string email, DateTimeOffset now)
+    {
+        var member = new Member(Guid.NewGuid(), fullName.Trim(), NormalizeEmail(email), string.Empty, now);
+        member.EmailVerifiedAt = now;
+        return member;
+    }
 
     public static Member CreateAdmin(string fullName, string email, string passwordHash, DateTimeOffset now)
     {

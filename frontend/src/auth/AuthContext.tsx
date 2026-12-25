@@ -19,6 +19,8 @@ interface AuthState {
   loading: boolean;
   demo: boolean;
   login: (email: string, password: string) => Promise<void>;
+  /** Resolves to null when the session started, or to the message to show when it did not. */
+  loginWithGoogle: (credential: string) => Promise<string | null>;
   logout: () => void;
   refreshMember: () => Promise<void>;
 }
@@ -59,6 +61,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setMember(auth.member);
   }, []);
 
+  const loginWithGoogle = useCallback(async (credential: string) => {
+    const result = await api.googleSignIn(credential);
+    if ('accessToken' in result) {
+      adoptSession(result);
+      setMember(result.member);
+      return null;
+    }
+    return result.message;
+  }, []);
+
   const logout = useCallback(() => {
     clearSession();
     setMember(null);
@@ -71,8 +83,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ member, loading, demo: DEMO, login, logout, refreshMember }),
-    [member, loading, login, logout, refreshMember],
+    () => ({ member, loading, demo: DEMO, login, loginWithGoogle, logout, refreshMember }),
+    [member, loading, login, loginWithGoogle, logout, refreshMember],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -46,6 +46,7 @@ public static class DependencyInjection
         services.AddScoped<RegisterHandler>();
         services.AddScoped<VerifyEmailHandler>();
         services.AddScoped<LoginHandler>();
+        services.AddScoped<GoogleSignInHandler>();
         services.AddScoped<RefreshHandler>();
         services.AddScoped<ForgotPasswordHandler>();
         services.AddScoped<ResetPasswordHandler>();

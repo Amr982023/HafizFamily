@@ -30,6 +30,8 @@ builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
         .AllowAnyMethod()));
 
 var jwt = builder.Configuration.GetSection("Jwt").Get<JwtOptions>() ?? new JwtOptions();
+var google = builder.Configuration.GetSection(GoogleOptions.Section).Get<GoogleOptions>() ?? new GoogleOptions();
+builder.Services.Configure<GoogleOptions>(builder.Configuration.GetSection(GoogleOptions.Section));
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
@@ -44,6 +46,23 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(
                 string.IsNullOrWhiteSpace(jwt.SigningKey) ? new string('x', 64) : jwt.SigningKey)),
             ClockSkew = TimeSpan.FromSeconds(30)
+        };
+    })
+    .AddJwtBearer(GoogleOptions.Scheme, options =>
+    {
+        // Google's own ID tokens, checked against Google's published keys: signature,
+        // issuer, audience (this site's client id) and expiry. Nothing else signs these,
+        // and the token is only ever read on the Google sign-in endpoint.
+        options.Authority = "https://accounts.google.com";
+        options.MapInboundClaims = false;
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuers = ["https://accounts.google.com", "accounts.google.com"],
+            ValidateAudience = true,
+            ValidAudience = google.ClientId,
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromMinutes(1)
         };
     });
 builder.Services.AddAuthorization(o => o.AddPolicy("Admin", p => p.RequireRole(nameof(MemberRole.Admin))));

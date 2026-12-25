@@ -1316,3 +1316,40 @@
     box-shadow: 0 -12px 30px rgba(60, 40, 20, 0.28);
   }
 }
+
+/* Google sign-in: one quiet line on the page, then Google's own button. */
+.google-signin {
+  margin-top: 20px;
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  font-family: var(--font-hand);
+  font-size: 13px;
+  color: var(--ink-faint);
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(110, 100, 85, 0.35), transparent);
+}
+
+.google-signin__button {
+  display: flex;
+  justify-content: center;
+  min-height: 40px;
+}
+
+.form-note {
+  margin-top: 12px;
+  font-family: var(--font-hand);
+  font-size: 13.5px;
+  line-height: 1.9;
+  color: var(--stamp);
+}

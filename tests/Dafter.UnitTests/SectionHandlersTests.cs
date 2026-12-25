@@ -175,8 +175,8 @@ public sealed class SectionHandlersTests
     {
         var (db, clock, _) = NewContext();
         var write = new TreeWriteHandler(db, clock);
-        var root = (await write.AddAsync("الحاج عبد الحفيظ", null, null, 1928, "الجد", "القاهرة", default)).Value;
-        await write.AddAsync("عم محمود", root, null, 1952, "ابن", "الجيزة", default);
+        var root = (await write.AddAsync("الحاج عبد الحفيظ", null, null, 1928, "الجد", "القاهرة", null, null, default)).Value;
+        await write.AddAsync("عم محمود", root, null, 1952, "ابن", "الجيزة", null, null, default);
 
         var page = await new TreeReader(db).PersonAsync(root, default);
         Assert.NotNull(page);
