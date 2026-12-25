@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
+import { FramedVideo } from '../components/FramedVideo';
 import { NotificationBell } from '../components/NotificationBell';
+import { useIsPhone } from '../hooks/useIsPhone';
 import type { SectionKey } from '../sections';
 import { BottomBar, TabRail } from './TabRail';
 
@@ -21,6 +23,8 @@ interface NotebookProps {
  */
 export function Notebook({ active, children, left, showRail = true, wide = false }: NotebookProps) {
   const { member, logout } = useAuth();
+  // A phone hides the left page, so the framed video moves to the bottom of the page itself.
+  const phone = useIsPhone();
 
   return (
     <div className="desk">
@@ -36,7 +40,10 @@ export function Notebook({ active, children, left, showRail = true, wide = false
 
         <div className={`notebook${wide ? ' notebook--wide' : ''}`}>
           {showRail && <TabRail active={active} />}
-          <section className={`page page--right${wide ? ' page--wide' : ''}`}>{children}</section>
+          <section className={`page page--right${wide ? ' page--wide' : ''}`}>
+            {children}
+            {phone && left ? <FramedVideo /> : null}
+          </section>
           {!wide && (
             <>
               <div className="spine" aria-hidden="true">
@@ -48,6 +55,7 @@ export function Notebook({ active, children, left, showRail = true, wide = false
                     الصفحة التانية من الدفتر بتتنفّس: مفيش حاجة مستعجلة هنا.
                   </div>
                 )}
+                {!phone && left ? <FramedVideo /> : null}
               </section>
             </>
           )}
