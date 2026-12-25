@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using System.Text.Json;
 using Dafter.Application.Abstractions;
 using Dafter.Application.Common;
@@ -7,38 +8,35 @@ using Microsoft.EntityFrameworkCore;
 namespace Dafter.Application.Tree;
 
 public sealed record PersonDto(Guid Id, string FullName, Guid? MemberId, Guid? ParentPersonId,
-    int? BirthYear, int? DeathYear, string? Relation, string? City, string? Note);
+    int? BirthYear, int? DeathYear, string? Relation, string? City, string? Note, Guid? PhotoImageId);
 
 public sealed record PersonPageDto(PersonDto Person, IReadOnlyList<PersonDto> Children,
     IReadOnlyList<PersonDto> Siblings, int PhotoCount, int MemoryCount);
 
 public sealed class TreeReader(IAppDbContext db)
 {
+    private static readonly Expression<Func<Person, PersonDto>> Projection = p => new PersonDto(
+        p.Id, p.FullName, p.MemberId, p.ParentPersonId, p.BirthYear, p.DeathYear, p.Relation, p.City, p.Note, p.PhotoImageId);
+
     public async Task<IReadOnlyList<PersonDto>> AllAsync(CancellationToken ct) =>
-        await db.People.OrderBy(p => p.BirthYear).Select(p => new PersonDto(p.Id, p.FullName, p.MemberId,
-            p.ParentPersonId, p.BirthYear, p.DeathYear, p.Relation, p.City, p.Note)).ToListAsync(ct);
+        await db.People.OrderBy(p => p.BirthYear).Select(Projection).ToListAsync(ct);
 
     public async Task<PersonPageDto?> PersonAsync(Guid id, CancellationToken ct)
     {
-        var person = await db.People.FirstOrDefaultAsync(p => p.Id == id, ct);
+        var person = await db.People.Where(p => p.Id == id).Select(Projection).FirstOrDefaultAsync(ct);
         if (person is null) return null;
 
-        var children = await db.People.Where(p => p.ParentPersonId == id)
-            .Select(p => new PersonDto(p.Id, p.FullName, p.MemberId, p.ParentPersonId, p.BirthYear, p.DeathYear, p.Relation, p.City, p.Note))
-            .ToListAsync(ct);
+        var children = await db.People.Where(p => p.ParentPersonId == id).Select(Projection).ToListAsync(ct);
 
         var siblings = person.ParentPersonId is null
             ? []
             : await db.People.Where(p => p.ParentPersonId == person.ParentPersonId && p.Id != id)
-                .Select(p => new PersonDto(p.Id, p.FullName, p.MemberId, p.ParentPersonId, p.BirthYear, p.DeathYear, p.Relation, p.City, p.Note))
-                .ToListAsync(ct);
+                .Select(Projection).ToListAsync(ct);
 
         var photos = person.MemberId is null ? 0 :
             await db.PostImages.CountAsync(i => db.Posts.Any(p => p.Id == i.PostId && p.AuthorId == person.MemberId), ct);
 
-        return new PersonPageDto(
-            new PersonDto(person.Id, person.FullName, person.MemberId, person.ParentPersonId, person.BirthYear, person.DeathYear, person.Relation, person.City, person.Note),
-            children, siblings, photos, 0);
+        return new PersonPageDto(person, children, siblings, photos, 0);
     }
 }
 
@@ -57,11 +55,12 @@ public sealed class TreeWriteHandler(IAppDbContext db, IClock clock)
         return Result<Guid>.Ok(person.Id);
     }
 
-    public async Task<Result<bool>> UpdateAsync(Guid id, string? relation, string? city, string? note, int? deathYear, CancellationToken ct)
+    public async Task<Result<bool>> UpdateAsync(Guid id, string? relation, string? city, string? note, int? deathYear,
+        Guid? photoImageId, CancellationToken ct)
     {
         var person = await db.People.FirstOrDefaultAsync(p => p.Id == id, ct);
         if (person is null) return Result<bool>.Fail("person.not_found", "الشخص مش موجود.");
-        person.Update(relation, city, note, deathYear);
+        person.Update(relation, city, note, deathYear, photoImageId);
         await db.SaveChangesAsync(ct);
         return Result<bool>.Ok(true);
     }

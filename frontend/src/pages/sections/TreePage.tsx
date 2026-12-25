@@ -1,6 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { tree, type Person, type PersonPage } from '../../api/endpoints';
 import { useAuth } from '../../auth/AuthContext';
+import { PersonPanel } from '../../components/tree/PersonPanel';
+import { TreeCanvas } from '../../components/tree/TreeCanvas';
+import { TreeImportPanel } from '../../components/tree/TreeImportPanel';
+import { buildLayout } from '../../components/tree/layout';
 import { SECTIONS } from '../../sections';
 import { SectionPage } from './SectionPage';
 
@@ -8,15 +12,20 @@ const section = SECTIONS.find((s) => s.key === 'tree')!;
 
 export function TreePage() {
   const { member } = useAuth();
+  const isAdmin = member?.role === 'Admin';
+
   const [people, setPeople] = useState<Person[]>([]);
   const [open, setOpen] = useState<PersonPage | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [form, setForm] = useState({ fullName: '', parentPersonId: '', relation: '' });
 
+  const layout = useMemo(() => buildLayout(people), [people]);
+
   async function load() {
     try {
       setPeople(await tree.all());
+      setError(null);
     } catch {
       setError('الشجرة مش راضية تفتح دلوقتي.');
     }
@@ -27,7 +36,22 @@ export function TreePage() {
   }, []);
 
   async function select(person: Person) {
-    setOpen(await tree.person(person.id));
+    try {
+      setOpen(await tree.person(person.id));
+    } catch {
+      setError('صفحة الشخص مش راضية تفتح.');
+    }
+  }
+
+  async function setPhoto(imageId: string | null) {
+    if (!open) return;
+    try {
+      await tree.update(open.person.id, { photoImageId: imageId });
+      await load();
+      setOpen(await tree.person(open.person.id));
+    } catch {
+      setError('الصورة مش راضية تتسجل.');
+    }
   }
 
   async function add(event: React.FormEvent) {
@@ -41,7 +65,7 @@ export function TreePage() {
       relation: form.relation || null,
     };
     try {
-      if (member?.role === 'Admin') {
+      if (isAdmin) {
         await tree.add(payload);
         setNotice('اتضاف في الشجرة.');
       } else {
@@ -55,82 +79,24 @@ export function TreePage() {
     }
   }
 
-  const roots = people.filter((p) => !p.parentPersonId);
-  const childrenOf = (id: string) => people.filter((p) => p.parentPersonId === id);
-
-  const depthOf = (person: Person): number => {
-    let depth = 1;
-    let current: Person | undefined = person;
-    while (current?.parentPersonId) {
-      current = people.find((p) => p.id === current!.parentPersonId);
-      depth += 1;
-      if (depth > 12) break;
-    }
-    return depth;
-  };
-  const generations = people.length === 0 ? 0 : Math.max(...people.map(depthOf));
-
-  function render(person: Person, depth: number): React.ReactNode {
-    return (
-      <div key={person.id} style={{ marginInlineStart: depth * 18, marginTop: 6 }}>
-        <button
-          onClick={() => select(person)}
-          className="card"
-          style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '6px 12px', cursor: 'pointer', textAlign: 'right' }}
-        >
-          <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 15 }}>{person.fullName}</span>
-          {person.relation && <span className="tiny">{person.relation}</span>}
-          {person.birthYear && <span className="tiny">{person.birthYear}</span>}
-        </button>
-        <div>{childrenOf(person.id).map((child) => render(child, depth + 1))}</div>
-      </div>
-    );
-  }
-
   return (
-    <SectionPage
-      section={section}
-      left={
-        open ? (
-          <div>
-            <div className="hand" style={{ fontSize: 24 }}>صفحة الشخص</div>
-            <div className="card" style={{ marginTop: 10 }}>
-              <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 22 }}>{open.person.fullName}</div>
-              <div className="small">
-                {open.person.relation ?? 'من العيلة'}
-                {open.person.city ? ` · ${open.person.city}` : ''}
-                {open.person.birthYear ? ` · ${open.person.birthYear}` : ''}
-                {open.person.deathYear ? ` – ${open.person.deathYear}` : ''}
-              </div>
-              {open.person.note && <p className="small" style={{ marginTop: 8 }}>{open.person.note}</p>}
-              <hr style={{ border: 0, borderTop: '1px dotted rgba(110,100,85,.4)', margin: '10px 0' }} />
-              <div className="small">أولاد: {open.children.length} · إخوات: {open.siblings.length}</div>
-              {open.children.length > 0 && (
-                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
-                  {open.children.map((child) => <span key={child.id} className="chip">{child.fullName}</span>)}
-                </div>
-              )}
-            </div>
-          </div>
-        ) : (
-          <div>
-            <div className="hand" style={{ fontSize: 23 }}>الشجرة بالأرقام</div>
-            <div className="row"><div className="grow"><div className="t2">أشخاص في الشجرة</div></div><span className="chip">{people.length}</span></div>
-            <div className="row"><div className="grow"><div className="t2">فروع</div></div><span className="chip">{roots.length}</span></div>
-            <div className="row"><div className="grow"><div className="t2">أجيال</div></div><span className="chip">{generations}</span></div>
-            <div className="small" style={{ marginTop: 10, lineHeight: 2 }}>
-              اضغط على أي اسم تفتح صفحته هنا: فروعه، وإخواته، ومعلوماته.
-            </div>
-          </div>
-        )
-      }
-    >
-      <div>{roots.map((root) => render(root, 0))}</div>
-      {people.length === 0 && <div className="small">الشجرة فاضية. ابدأ بالجد.</div>}
+    <SectionPage section={section} wide>
+      <div className="tree-head">
+        <span className="chip chip--gold">{people.length} شخص</span>
+        <span className="chip">{layout.roots} فرع</span>
+        <span className="chip">{layout.generations} أجيال</span>
+      </div>
+      <div className="tree-tip">اسحب الشجرة · قرّب بإصبعين · دوس على أي وجه تفتح صفحته</div>
+
+      {people.length === 0 ? (
+        <div className="card small">الشجرة فاضية. ابدأ بالجد، أو استورد الأسماء كلها مرة واحدة من تحت.</div>
+      ) : (
+        <TreeCanvas layout={layout} selectedId={open?.person.id ?? null} onSelect={select} />
+      )}
 
       <form className="card" style={{ marginTop: 16 }} onSubmit={add}>
         <div className="small" style={{ color: '#4a4034' }}>
-          {member?.role === 'Admin' ? 'أضف اسم للشجرة' : 'اقترح اسم — الأدمن بيراجعه قبل ما يتضاف'}
+          {isAdmin ? 'أضف اسم للشجرة' : 'اقترح اسم — الأدمن بيراجعه قبل ما يتضاف'}
         </div>
         <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
           <input value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} placeholder="الاسم"
@@ -145,8 +111,17 @@ export function TreePage() {
           <button className="btn btn--gold" type="submit">أضف</button>
         </div>
       </form>
+
+      {isAdmin && <TreeImportPanel onImported={load} />}
+
       {error && <div className="form-error">{error}</div>}
       {notice && <div className="form-ok">{notice}</div>}
+
+      {open && (
+        <aside className="tree-panel" aria-label="صفحة الشخص">
+          <PersonPanel page={open} canEdit={isAdmin} onSelect={select} onPhoto={setPhoto} onClose={() => setOpen(null)} />
+        </aside>
+      )}
     </SectionPage>
   );
 }

@@ -1,15 +1,27 @@
 /**
  * Demo-only stub so the screens can be reviewed without a database.
  * Enabled by VITE_DEMO=1 at build time; it is never part of a normal build.
+ *
+ * Faces are drawn on a canvas here: the demo has no image store, and a tree is hard to
+ * judge without photos in it. Every real photo comes from /api/images in the real site.
  */
 const now = new Date().toISOString();
+
 const people = [
-  { id: 'p1', fullName: 'الحاج عبد الحفيظ', memberId: null, parentPersonId: null, birthYear: 1928, deathYear: 2017, relation: 'الجد', city: 'القاهرة', note: 'أصل العيلة' },
-  { id: 'p2', fullName: 'عم محمود', memberId: null, parentPersonId: 'p1', birthYear: 1952, deathYear: null, relation: 'الابن الكبير', city: 'الجيزة', note: null },
-  { id: 'p3', fullName: 'ست سعاد', memberId: null, parentPersonId: 'p1', birthYear: 1950, deathYear: null, relation: 'البنت الكبيرة', city: 'الإسكندرية', note: null },
-  { id: 'p4', fullName: 'كريم محمود', memberId: null, parentPersonId: 'p2', birthYear: 1994, deathYear: null, relation: 'حفيد', city: 'القاهرة', note: null },
-  { id: 'p5', fullName: 'هدى', memberId: null, parentPersonId: 'p2', birthYear: 1985, deathYear: null, relation: 'حفيدة', city: 'القاهرة', note: null },
-  { id: 'p6', fullName: 'مريم محمود', memberId: null, parentPersonId: 'p2', birthYear: 2026, deathYear: null, relation: 'حفيدة', city: 'القاهرة', note: null },
+  { id: 'p1', fullName: 'الحاج عبد الحفيظ', memberId: null, parentPersonId: null, birthYear: 1928, deathYear: 2017, relation: 'الجد', city: 'القاهرة', note: 'أصل العيلة. البيت اللي في الحلمية اتفتح سنة ١٩٥٢.', photoImageId: 'ph-1' },
+  { id: 'p2', fullName: 'محمود عبد الحفيظ', memberId: null, parentPersonId: 'p1', birthYear: 1952, deathYear: null, relation: 'الابن الكبير', city: 'الجيزة', note: null, photoImageId: 'ph-2' },
+  { id: 'p3', fullName: 'سعاد عبد الحفيظ', memberId: null, parentPersonId: 'p1', birthYear: 1950, deathYear: null, relation: 'البنت الكبيرة', city: 'الإسكندرية', note: null, photoImageId: 'ph-3' },
+  { id: 'p4', fullName: 'نادية عبد الحفيظ', memberId: null, parentPersonId: 'p1', birthYear: 1958, deathYear: null, relation: 'البنت الصغيرة', city: 'القاهرة', note: null, photoImageId: null },
+  { id: 'p5', fullName: 'كريم محمود', memberId: null, parentPersonId: 'p2', birthYear: 1994, deathYear: null, relation: 'حفيد', city: 'القاهرة', note: null, photoImageId: 'ph-5' },
+  { id: 'p6', fullName: 'هدى محمود', memberId: null, parentPersonId: 'p2', birthYear: 1985, deathYear: null, relation: 'حفيدة', city: 'القاهرة', note: null, photoImageId: 'ph-6' },
+  { id: 'p7', fullName: 'مريم محمود', memberId: null, parentPersonId: 'p2', birthYear: 1988, deathYear: null, relation: 'حفيدة', city: 'القاهرة', note: null, photoImageId: null },
+  { id: 'p8', fullName: 'فاطمة سيد', memberId: null, parentPersonId: 'p3', birthYear: 1986, deathYear: null, relation: 'حفيدة', city: 'الإسكندرية', note: null, photoImageId: 'ph-8' },
+  { id: 'p9', fullName: 'نيرة سيد', memberId: null, parentPersonId: 'p3', birthYear: 1990, deathYear: null, relation: 'حفيدة', city: 'الإسكندرية', note: null, photoImageId: null },
+  { id: 'p10', fullName: 'يوسف كريم', memberId: null, parentPersonId: 'p5', birthYear: 2020, deathYear: null, relation: 'ابن كريم', city: 'القاهرة', note: null, photoImageId: 'ph-10' },
+  { id: 'p11', fullName: 'ليلى كريم', memberId: null, parentPersonId: 'p5', birthYear: 2022, deathYear: null, relation: 'بنت كريم', city: 'القاهرة', note: null, photoImageId: null },
+  { id: 'p12', fullName: 'عمر كريم', memberId: null, parentPersonId: 'p5', birthYear: 2024, deathYear: null, relation: 'ابن كريم', city: 'القاهرة', note: null, photoImageId: null },
+  { id: 'p13', fullName: 'ملك سيد', memberId: null, parentPersonId: 'p8', birthYear: 2015, deathYear: null, relation: 'حفيدة الحفيد', city: 'الإسكندرية', note: null, photoImageId: 'ph-13' },
+  { id: 'p14', fullName: 'أحمد سيد', memberId: null, parentPersonId: 'p8', birthYear: 2018, deathYear: null, relation: 'حفيد الحفيد', city: 'الإسكندرية', note: null, photoImageId: null },
 ];
 
 const routes: Array<[RegExp, unknown]> = [
@@ -23,71 +35,165 @@ const routes: Array<[RegExp, unknown]> = [
     ],
   }],
   [/\/api\/posts/, [
-    { id: 'a1', authorId: 'm1', authorName: 'عم محمود', body: 'اللمة عندنا الجمعة الجاية بعد المغرب في بيتنا. كل واحد يجيب معاه حاجة، واللي عنده صور قديمة يجيبها.', createdAt: now, imageIds: [], reactions: 12, comments: 3, mine: false, likedByMe: false },
+    { id: 'a1', authorId: 'm1', authorName: 'محمود عبد الحفيظ', body: 'اللمة عندنا الجمعة الجاية بعد المغرب في بيتنا. كل واحد يجيب معاه حاجة، واللي عنده صور قديمة يجيبها.', createdAt: now, imageIds: [], reactions: 12, comments: 3, mine: false, likedByMe: false },
     { id: 'a2', authorId: 'm2', authorName: 'هدى', body: 'مبروك لمريم، نجحت ودخلت هندسة. عقبال كل ولاد العيلة.', createdAt: now, imageIds: [], reactions: 9, comments: 2, mine: false, likedByMe: true },
   ]],
   [/\/api\/admin\/pending/, []],
   [/\/api\/book\/[0-9]+\/summary/, { year: 2026, members: 12, memories: 5, photos: 14, dishes: 9, events: 6 }],
-  [/\/api\/members\/choices/, [{ id: 'm1', name: 'عم محمود' }, { id: 'm2', name: 'هدى' }, { id: 'm3', name: 'عمتو فاطمة' }, { id: 'm4', name: 'ست سعاد' }]],
+  [/\/api\/members\/choices/, [{ id: 'm1', name: 'محمود عبد الحفيظ' }, { id: 'm2', name: 'هدى' }, { id: 'm3', name: 'فاطمة سيد' }, { id: 'm4', name: 'سعاد عبد الحفيظ' }]],
   [/\/api\/posts\/[^/]+\/comments/, [{ id: 'k1', authorName: 'هدى', authorId: 'm2', body: 'إن شاء الله جايين.', createdAt: now }, { id: 'k2', authorName: 'كريم', authorId: 'm3', body: 'هجيب الحلو معايا.', createdAt: now }]],
-  [/\/api\/posts\/[^/]+\/reactions/, [{ memberId: 'm2', name: 'هدى' }, { memberId: 'm4', name: 'ست سعاد' }]],
-  [/\/api\/dishes\/[^/]+\/comments/, [{ id: 'k3', authorName: 'عم محمود', authorId: 'm1', body: 'تسلم إيدك.', createdAt: now }]],
+  [/\/api\/posts\/[^/]+\/reactions/, [{ memberId: 'm2', name: 'هدى' }, { memberId: 'm4', name: 'سعاد' }]],
+  [/\/api\/dishes\/[^/]+\/comments/, [{ id: 'k3', authorName: 'محمود', authorId: 'm1', body: 'تسلم إيدك.', createdAt: now }]],
   [/\/api\/memories\/[^/]+\/comments/, [{ id: 'k4', authorName: 'هدى', authorId: 'm2', body: 'صورة غالية أوي.', createdAt: now }]],
-  [/\/api\/dishes\/winner/, { id: 'd1', name: 'فتة باللحمة', note: null, ownerId: 'm3', ownerName: 'عمتو فاطمة', imageId: '', votes: 14, votedByMe: false, createdAt: now, likes: 6, likedByMe: false, comments: 2 }],
+  [/\/api\/dishes\/winner/, { id: 'd1', name: 'فتة باللحمة', note: null, ownerId: 'm3', ownerName: 'فاطمة سيد', imageId: '', votes: 14, votedByMe: false, createdAt: now, likes: 6, likedByMe: false, comments: 2 }],
   [/\/api\/dishes/, [
-    { id: 'd1', name: 'فتة باللحمة', note: null, ownerId: 'm3', ownerName: 'عمتو فاطمة', imageId: '', votes: 14, votedByMe: true, createdAt: now, likes: 6, likedByMe: false, comments: 2 },
-    { id: 'd2', name: 'كباب حلة', note: 'بالسمنة', ownerId: 'm1', ownerName: 'عم محمود', imageId: '', votes: 11, votedByMe: false, createdAt: now, likes: 3, likedByMe: true, comments: 1 },
-    { id: 'd3', name: 'محشي ورق عنب', note: null, ownerId: 'm4', ownerName: 'ست سعاد', imageId: '', votes: 8, votedByMe: false, createdAt: now, likes: 2, likedByMe: false, comments: 0 },
+    { id: 'd1', name: 'فتة باللحمة', note: null, ownerId: 'm3', ownerName: 'فاطمة سيد', imageId: '', votes: 14, votedByMe: true, createdAt: now, likes: 6, likedByMe: false, comments: 2 },
+    { id: 'd2', name: 'كباب حلة', note: 'بالسمنة', ownerId: 'm1', ownerName: 'محمود عبد الحفيظ', imageId: '', votes: 11, votedByMe: false, createdAt: now, likes: 3, likedByMe: true, comments: 1 },
+    { id: 'd3', name: 'محشي ورق عنب', note: null, ownerId: 'm4', ownerName: 'سعاد عبد الحفيظ', imageId: '', votes: 8, votedByMe: false, createdAt: now, likes: 2, likedByMe: false, comments: 0 },
   ]],
   [/\/api\/memories\/years/, [2026, 2019, 2003, 1987, 1965]],
   [/\/api\/memories\/games/, [
     { id: 'g1', imageId: '', hint: 'صورة من ١٩٧٤', guessCount: 3, answer: null, revealed: false, mine: false },
   ]],
   [/\/api\/memories\/stories/, [
-    { id: 's1', weekKey: '2026-W52', title: 'حكاية بيت الجد', speakerName: 'ست سعاد', audioId: '', durationSeconds: 420 },
+    { id: 's1', weekKey: '2026-W52', title: 'حكاية بيت الجد', speakerName: 'سعاد عبد الحفيظ', audioId: '', durationSeconds: 420 },
   ]],
   [/\/api\/memories/, [
-    { id: 'mm1', year: 1987, title: 'أول لمّة في بيت الجد', body: 'الصورة دي كانت في درج المطبخ عند عمتي ٣٠ سنة.', createdByName: 'عم محمود', imageIds: ['img-a', 'img-b', 'img-c'], createdAt: now, likes: 7, likedByMe: false, comments: 2 },
+    { id: 'mm1', year: 1987, title: 'أول لمّة في بيت الجد', body: 'الصورة دي كانت في درج المطبخ عند عمتي ٣٠ سنة.', createdByName: 'محمود عبد الحفيظ', imageIds: ['img-a', 'img-b', 'img-c'], createdAt: now, likes: 7, likedByMe: false, comments: 2 },
     { id: 'mm2', year: 2026, title: 'لمّة رمضان', body: '', createdByName: 'هدى', imageIds: [], createdAt: now, likes: 0, likedByMe: false, comments: 0 },
-    { id: 'mm3', year: 2004, title: 'عيد في البلد', body: '', createdByName: 'ست سعاد', imageIds: ['img-b'], createdAt: now, likes: 4, likedByMe: true, comments: 1 },
-    { id: 'mm4', year: 1998, title: 'يوم ما اتولدت', body: '', createdByName: 'عم محمود', imageIds: ['img-c', 'img-a'], createdAt: now, likes: 9, likedByMe: false, comments: 3 },
+    { id: 'mm3', year: 2004, title: 'عيد في البلد', body: '', createdByName: 'سعاد عبد الحفيظ', imageIds: ['img-b'], createdAt: now, likes: 4, likedByMe: true, comments: 1 },
+    { id: 'mm4', year: 1998, title: 'يوم ما اتولدت', body: '', createdByName: 'محمود عبد الحفيظ', imageIds: ['img-c', 'img-a'], createdAt: now, likes: 9, likedByMe: false, comments: 3 },
     { id: 'mm5', year: 2019, title: 'فرح مريم', body: '', createdByName: 'كريم', imageIds: ['img-a'], createdAt: now, likes: 5, likedByMe: false, comments: 0 },
   ]],
   [/\/api\/chat/, [
-    { id: 'c1', authorId: 'm1', authorName: 'عم محمود', body: 'العزومة الجمعة بعد المغرب. اللي جاي يقول عشان نعرف العدد.', createdAt: now, replyToId: null, replyPreview: null, reactions: ['👍', '❤️'], deleted: false, deletedByAdmin: false, canDelete: false, deleteDeadline: null },
+    { id: 'c1', authorId: 'm1', authorName: 'محمود عبد الحفيظ', body: 'العزومة الجمعة بعد المغرب. اللي جاي يقول عشان نعرف العدد.', createdAt: now, replyToId: null, replyPreview: null, reactions: ['👍', '❤️'], deleted: false, deletedByAdmin: false, canDelete: false, deleteDeadline: null },
     { id: 'c2', authorId: 'm2', authorName: 'هدى', body: 'أنا جاية، وهجيب معايا الحلو.', createdAt: now, replyToId: 'c1', replyPreview: 'العزومة الجمعة بعد المغرب', reactions: ['❤️'], deleted: false, deletedByAdmin: false, canDelete: false, deleteDeadline: null },
     { id: 'c3', authorId: 'demo', authorName: 'أمين العيلة', body: 'تمام، أنا معايا الكاميرا وهصوّر اللمة وأحطها في الذكريات.', createdAt: now, replyToId: null, replyPreview: null, reactions: ['👍'], deleted: false, deletedByAdmin: false, canDelete: true, deleteDeadline: now },
     { id: 'c4', authorId: 'm3', authorName: 'كريم', body: 'وأنا هجيب الطربيزة والكراسي.', createdAt: now, replyToId: null, replyPreview: null, reactions: [], deleted: false, deletedByAdmin: false, canDelete: false, deleteDeadline: null },
-    { id: 'c5', authorId: 'm4', authorName: 'ست سعاد', body: 'ربنا يخليكم. أنا مش هقدر أجي، بس ابعتوا ليا الصور.', createdAt: now, replyToId: 'c1', replyPreview: 'اللي جاي يقول عشان نعرف العدد', reactions: ['❤️'], deleted: false, deletedByAdmin: false, canDelete: false, deleteDeadline: null },
+    { id: 'c5', authorId: 'm4', authorName: 'سعاد عبد الحفيظ', body: 'ربنا يخليكم. أنا مش هقدر أجي، بس ابعتوا ليا الصور.', createdAt: now, replyToId: 'c1', replyPreview: 'اللي جاي يقول عشان نعرف العدد', reactions: ['❤️'], deleted: false, deletedByAdmin: false, canDelete: false, deleteDeadline: null },
     { id: 'c6', authorId: 'm5', authorName: 'يوسف', body: 'هعدي على تيتة وأجيبها معايا.', createdAt: now, replyToId: null, replyPreview: null, reactions: ['👍', '❤️'], deleted: false, deletedByAdmin: false, canDelete: false, deleteDeadline: null },
   ]],
-  [/\/api\/tree\/p\d/, { person: people[1], children: [people[3], people[4]], siblings: [people[2]], photoCount: 14, memoryCount: 3 }],
-  [/\/api\/tree/, people],
   [/\/api\/calendar\/upcoming/, {
-    events: [{ id: 'e1', title: 'لمّة الشهر', startsAt: now, place: 'بيت عم محمود', kind: 'Gathering', createdByName: 'عم محمود', yes: 14, no: 2, maybe: 3, headcount: 17, myAnswer: null, cancelled: false }],
-    birthdays: [{ memberId: 'm4', name: 'ست سعاد', birthDate: '1950-01-03', turning: 77 }],
+    events: [{ id: 'e1', title: 'لمّة الشهر', startsAt: now, place: 'بيت محمود عبد الحفيظ', kind: 'Gathering', createdByName: 'محمود عبد الحفيظ', yes: 14, no: 2, maybe: 3, headcount: 17, myAnswer: null, cancelled: false }],
+    birthdays: [{ memberId: 'm4', name: 'سعاد عبد الحفيظ', birthDate: '1950-01-03', turning: 77 }],
   }],
-  [/\/api\/calendar/, [{ id: 'e1', title: 'لمّة الشهر', startsAt: now, place: 'بيت عم محمود', kind: 'Gathering', createdByName: 'عم محمود', yes: 14, no: 2, maybe: 3, headcount: 17, myAnswer: 'Yes', cancelled: false }]],
+  [/\/api\/calendar/, [{ id: 'e1', title: 'لمّة الشهر', startsAt: now, place: 'بيت محمود عبد الحفيظ', kind: 'Gathering', createdByName: 'محمود عبد الحفيظ', yes: 14, no: 2, maybe: 3, headcount: 17, myAnswer: 'Yes', cancelled: false }]],
   [/\/api\/directory\/numbers/, [
-    { memberId: 'm1', name: 'عم محمود', phone: '01000000001', branch: 'فرع محمود', optedIn: true },
+    { memberId: 'm1', name: 'محمود عبد الحفيظ', phone: '01000000001', branch: 'فرع محمود', optedIn: true },
     { memberId: 'm2', name: 'هدى', phone: null, branch: 'فرع محمود', optedIn: false },
   ]],
   [/\/api\/directory\/trust/, [
     { id: 't1', category: 'Doctor', name: 'د. سامي عبد الله', area: 'المهندسين', phone: null, note: 'جرّبناه في العيلة كلها', usedByName: 'هدى', createdAt: now },
   ]],
-  [/\/api\/directory\/map/, [{ memberId: 'm1', name: 'عم محمود', city: 'الجيزة', branch: 'فرع محمود' }, { memberId: 'm4', name: 'ست سعاد', city: 'الإسكندرية', branch: 'فرع نادية' }]],
+  [/\/api\/directory\/map/, [{ memberId: 'm1', name: 'محمود عبد الحفيظ', city: 'الجيزة', branch: 'فرع محمود' }, { memberId: 'm4', name: 'سعاد عبد الحفيظ', city: 'الإسكندرية', branch: 'فرع نادية' }]],
   [/\/api\/market/, [
     { id: 'k1', title: 'طربيزة سفرة خشب', description: '٦ كراسي، حالة كويسة', price: 2500, lendOnly: false, imageId: null, ownerName: 'كريم', ownerId: 'm5', status: 'Open', createdAt: now, mine: false },
   ]],
+  [/\/api\/tree\/suggestions/, []],
+  [/\/api\/tree/, people],
 ];
 
 export function installMockApi() {
   const original = window.fetch;
+
   window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
     if (!url.includes('/api/')) return original(input, init);
+
+    // Faces for the demo tree, painted instead of fetched from an image store.
+    const image = url.match(/\/api\/images\/([^?]+)/);
+    if (image) {
+      const blob = await portrait(image[1]);
+      return new Response(blob, { status: 200, headers: { 'Content-Type': 'image/jpeg' } });
+    }
+
+    if (/\/api\/tree\/import$/.test(url)) {
+      const body = init?.body ? JSON.parse(String(init.body)) as { people?: unknown[]; dryRun?: boolean } : {};
+      const lines = body.people ?? [];
+      return json({
+        dryRun: Boolean(body.dryRun), created: lines.length, updated: 0, unchanged: 0,
+        people: lines.map((line, index) => {
+          const row = line as { key?: string; fullName?: string };
+          return { key: row.key ?? null, id: `demo-${index}`, fullName: row.fullName ?? '', action: 'created' };
+        }),
+      });
+    }
+
+    const person = url.match(/\/api\/tree\/([^/?]+)$/);
+    if (person && person[1] !== 'suggestions' && person[1] !== 'import') {
+      const found = people.find((candidate) => candidate.id === person[1]);
+      if (!found) return new Response(JSON.stringify(null), { status: 404, headers: { 'Content-Type': 'application/json' } });
+      return json({
+        person: found,
+        children: people.filter((candidate) => candidate.parentPersonId === found.id),
+        siblings: people.filter((candidate) => candidate.parentPersonId === found.parentPersonId && candidate.id !== found.id),
+        photoCount: found.photoImageId ? 1 : 0,
+        memoryCount: 0,
+      });
+    }
+
     const match = routes.find(([pattern]) => pattern.test(url));
-    const body = match ? match[1] : null;
-    return new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    return json(match ? match[1] : null);
   };
+}
+
+function json(body: unknown) {
+  return new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
+}
+
+/** A warm studio portrait: light wall, dark sweater, a face that still reads at 40px. */
+async function portrait(seed: string): Promise<Blob> {
+  const canvas = document.createElement('canvas');
+  canvas.width = 240;
+  canvas.height = 240;
+  const ctx = canvas.getContext('2d')!;
+  const hue = 20 + (hash(seed) % 30);
+
+  const wall = ctx.createLinearGradient(0, 0, 240, 240);
+  wall.addColorStop(0, `hsl(${hue} 34% 90%)`);
+  wall.addColorStop(1, `hsl(${hue} 26% 72%)`);
+  ctx.fillStyle = wall;
+  ctx.fillRect(0, 0, 240, 240);
+
+  // Sweater.
+  ctx.fillStyle = `hsl(${hue + 190} 16% 30%)`;
+  ctx.beginPath();
+  ctx.ellipse(120, 268, 112, 96, 0, Math.PI, 0);
+  ctx.fill();
+
+  // Neck, then head.
+  ctx.fillStyle = `hsl(28 42% 68%)`;
+  ctx.fillRect(100, 150, 40, 44);
+  ctx.beginPath();
+  ctx.ellipse(120, 118, 54, 64, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Hair.
+  ctx.fillStyle = `hsl(${hue + 12} 24% 22%)`;
+  ctx.beginPath();
+  ctx.ellipse(120, 74, 57, 42, 0, Math.PI, 0);
+  ctx.fill();
+
+  // Cheeks and a chin shadow, so the face has a light direction.
+  const light = ctx.createRadialGradient(96, 96, 6, 120, 118, 90);
+  light.addColorStop(0, 'rgba(255,246,232,0.5)');
+  light.addColorStop(1, 'rgba(255,246,232,0)');
+  ctx.fillStyle = light;
+  ctx.beginPath();
+  ctx.ellipse(120, 118, 54, 64, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const vignette = ctx.createRadialGradient(120, 110, 70, 120, 120, 200);
+  vignette.addColorStop(0, 'rgba(0,0,0,0)');
+  vignette.addColorStop(1, 'rgba(70,45,20,0.16)');
+  ctx.fillStyle = vignette;
+  ctx.fillRect(0, 0, 240, 240);
+
+  return await new Promise<Blob>((resolve) => canvas.toBlob((blob) => resolve(blob!), 'image/jpeg', 0.92));
+}
+
+function hash(text: string): number {
+  let value = 0;
+  for (let index = 0; index < text.length; index += 1) value = (value * 31 + text.charCodeAt(index)) % 100003;
+  return value;
 }

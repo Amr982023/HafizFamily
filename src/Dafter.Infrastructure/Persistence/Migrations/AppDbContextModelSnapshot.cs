@@ -850,6 +850,9 @@ namespace Dafter.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("ParentPersonId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("PhotoImageId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Relation")
                         .HasMaxLength(80)
                         .HasColumnType("character varying(80)");

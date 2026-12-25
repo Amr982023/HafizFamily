@@ -6,7 +6,7 @@ namespace Dafter.Api.Controllers;
 
 [Route("api/tree")]
 [Authorize]
-public sealed class TreeController(TreeReader reader, TreeWriteHandler write) : ApiControllerBase
+public sealed class TreeController(TreeReader reader, TreeWriteHandler write, TreeImportHandler import) : ApiControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> All(CancellationToken ct) => Ok(await reader.AllAsync(ct));
@@ -26,7 +26,7 @@ public sealed class TreeController(TreeReader reader, TreeWriteHandler write) : 
     [HttpPut("{id:guid}")]
     [Authorize(Policy = "Admin")]
     public async Task<IActionResult> Update(Guid id, [FromBody] PersonUpdate request, CancellationToken ct) =>
-        FromResult(await write.UpdateAsync(id, request.Relation, request.City, request.Note, request.DeathYear, ct));
+        FromResult(await write.UpdateAsync(id, request.Relation, request.City, request.Note, request.DeathYear, request.PhotoImageId, ct));
 
     [HttpPost("suggestions")]
     public async Task<IActionResult> Suggest([FromBody] PersonRequest request, CancellationToken ct) =>
@@ -40,7 +40,22 @@ public sealed class TreeController(TreeReader reader, TreeWriteHandler write) : 
     [Authorize(Policy = "Admin")]
     public async Task<IActionResult> Review(Guid id, [FromQuery] bool accept, CancellationToken ct) =>
         FromResult(await write.ReviewAsync(MemberId, id, accept, ct));
+
+    /// <summary>Loads a dictated family in one go. Dry run by default in the site; the body decides.</summary>
+    [HttpPost("import")]
+    [Authorize(Policy = "Admin")]
+    public async Task<IActionResult> Import([FromBody] TreeImportRequest request, CancellationToken ct)
+    {
+        var outcome = await import.HandleAsync(request, ct);
+        if (outcome.Result is { } result) return Ok(result);
+
+        return Problem(
+            statusCode: StatusCodes.Status400BadRequest,
+            title: "tree.import_invalid",
+            detail: "الملف فيه سطور محتاجة تصليح، ومفيش حاجة اتكتبت.",
+            extensions: new Dictionary<string, object?> { ["problems"] = outcome.Problems });
+    }
 }
 
 public sealed record PersonRequest(string FullName, Guid? ParentPersonId, Guid? MemberId, int? BirthYear, string? Relation, string? City);
-public sealed record PersonUpdate(string? Relation, string? City, string? Note, int? DeathYear);
+public sealed record PersonUpdate(string? Relation, string? City, string? Note, int? DeathYear, Guid? PhotoImageId);

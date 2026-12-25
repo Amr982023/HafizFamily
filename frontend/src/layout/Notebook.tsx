@@ -10,6 +10,8 @@ interface NotebookProps {
   children: ReactNode;
   left?: ReactNode;
   showRail?: boolean;
+  /** One page across the whole notebook. The tree needs the room; a spine would cut it in half. */
+  wide?: boolean;
 }
 
 /**
@@ -17,7 +19,7 @@ interface NotebookProps {
  * down the middle, and the section tabs sit on the left fore-edge. The bar above it is
  * the only chrome on the site: who you are, and one bell for everything worth knowing.
  */
-export function Notebook({ active, children, left, showRail = true }: NotebookProps) {
+export function Notebook({ active, children, left, showRail = true, wide = false }: NotebookProps) {
   const { member, logout } = useAuth();
 
   return (
@@ -32,19 +34,23 @@ export function Notebook({ active, children, left, showRail = true }: NotebookPr
           </div>
         </header>
 
-        <div className="notebook">
+        <div className={`notebook${wide ? ' notebook--wide' : ''}`}>
           {showRail && <TabRail active={active} />}
-          <section className="page page--right">{children}</section>
-          <div className="spine" aria-hidden="true">
-            {Array.from({ length: 14 }, (_, i) => <span key={i} className="spine__ring" />)}
-          </div>
-          <section className="page page--left">
-            {left ?? (
-              <div className="small" style={{ marginTop: 8 }}>
-                الصفحة التانية من الدفتر بتتنفّس: مفيش حاجة مستعجلة هنا.
+          <section className={`page page--right${wide ? ' page--wide' : ''}`}>{children}</section>
+          {!wide && (
+            <>
+              <div className="spine" aria-hidden="true">
+                {Array.from({ length: 14 }, (_, i) => <span key={i} className="spine__ring" />)}
               </div>
-            )}
-          </section>
+              <section className="page page--left">
+                {left ?? (
+                  <div className="small" style={{ marginTop: 8 }}>
+                    الصفحة التانية من الدفتر بتتنفّس: مفيش حاجة مستعجلة هنا.
+                  </div>
+                )}
+              </section>
+            </>
+          )}
         </div>
       </div>
       {showRail && <BottomBar active={active} />}

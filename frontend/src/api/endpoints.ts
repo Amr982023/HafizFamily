@@ -1,4 +1,4 @@
-import { request } from './client';
+import { api, getAccessToken, request } from './client';
 
 export interface SectionFilter { year?: number | null; month?: number | null; day?: number | null; memberId?: string | null; }
 
@@ -43,7 +43,28 @@ export interface ChatMessage {
 export interface Person {
   id: string; fullName: string; memberId: string | null; parentPersonId: string | null;
   birthYear: number | null; deathYear: number | null; relation: string | null; city: string | null; note: string | null;
+  photoImageId: string | null;
 }
+
+/** One line of a dictated family, as the admin's JSON file carries it. */
+export interface TreeImportPerson {
+  key?: string | null;
+  id?: string | null;
+  fullName: string;
+  parentKey?: string | null;
+  parentId?: string | null;
+  relation?: string | null;
+  birthYear?: number | null;
+  deathYear?: number | null;
+  city?: string | null;
+  note?: string | null;
+  photoImageId?: string | null;
+  memberId?: string | null;
+}
+
+export interface TreeImportRow { key: string | null; id: string; fullName: string; action: 'created' | 'updated' | 'unchanged'; }
+export interface TreeImportResult { dryRun: boolean; created: number; updated: number; unchanged: number; people: TreeImportRow[]; }
+export interface TreeImportProblem { path: string; code: string; message: string; }
 export interface PersonPage {
   person: Person; children: Person[]; siblings: Person[]; photoCount: number; memoryCount: number;
 }
@@ -128,9 +149,36 @@ export const tree = {
   person: (id: string) => request<PersonPage>(`/api/tree/${id}`),
   add: (payload: Partial<Person> & { fullName: string }) =>
     request<string>('/api/tree', { method: 'POST', body: JSON.stringify(payload) }),
+  update: (id: string, payload: { relation?: string | null; city?: string | null; note?: string | null; deathYear?: number | null; photoImageId?: string | null }) =>
+    request<boolean>(`/api/tree/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
   suggest: (payload: { fullName: string; parentPersonId?: string | null; relation?: string }) =>
     request<string>('/api/tree/suggestions', { method: 'POST', body: JSON.stringify(payload) }),
 };
+
+/**
+ * The bulk import answers with the work it did, or with the lines that stopped it.
+ * A rejected file is a normal answer here, not a thrown error: the panel lists the problems.
+ */
+export async function importTree(people: TreeImportPerson[], dryRun: boolean): Promise<{
+  result?: TreeImportResult;
+  problems?: TreeImportProblem[];
+  message?: string;
+}> {
+  const token = getAccessToken();
+  const response = await fetch(`${api.base}/api/tree/import`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: JSON.stringify({ people, dryRun }),
+  });
+  const body = await response.json().catch(() => null);
+  if (!response.ok) {
+    return {
+      problems: (body?.problems ?? []) as TreeImportProblem[],
+      message: (body?.detail ?? body?.title ?? 'الملف مش مقبول.') as string,
+    };
+  }
+  return { result: body as TreeImportResult };
+}
 
 export const calendar = {
   month: (year: number, month: number, f: SectionFilter = {}) =>
@@ -179,11 +227,10 @@ export const book = {
 export async function uploadImage(file: File): Promise<string> {
   const form = new FormData();
   form.append('file', file);
-  const response = await fetch(`${(await import('./client')).api.base}/api/images`, {
+  const token = getAccessToken();
+  const response = await fetch(`${api.base}/api/images`, {
     method: 'POST',
-    headers: (await import('./client')).getAccessToken()
-      ? { Authorization: `Bearer ${(await import('./client')).getAccessToken()}` }
-      : undefined,
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
     body: form,
   });
   if (!response.ok) throw new Error('upload_failed');
@@ -192,7 +239,6 @@ export async function uploadImage(file: File): Promise<string> {
 }
 
 export async function downloadBook(year: number): Promise<void> {
-  const { api, getAccessToken } = await import('./client');
   const response = await fetch(`${api.base}/api/book/${year}.pdf`, {
     headers: getAccessToken() ? { Authorization: `Bearer ${getAccessToken()}` } : undefined,
   });

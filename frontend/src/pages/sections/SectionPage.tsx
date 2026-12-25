@@ -6,14 +6,16 @@ interface SectionPageProps {
   children?: React.ReactNode;
   left?: React.ReactNode;
   filters?: React.ReactNode;
+  wide?: boolean;
 }
 
 /** Every section opens with its title and the line that says what it is for. */
-export function SectionPage({ section, children, left, filters }: SectionPageProps) {
+export function SectionPage({ section, children, left, filters, wide }: SectionPageProps) {
   return (
     <Notebook
       active={section.key}
       left={left}
+      wide={wide}
     >
       <header className="sec-head">
         <h1 className="sec-title">{section.label}</h1>

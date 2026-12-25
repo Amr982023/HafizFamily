@@ -21,7 +21,7 @@ frontend/                  React + Vite SPA, Arabic RTL, the notebook design
 | المطبخ | `/api/dishes` | Dishes with votes, dish of the week, winner |
 | ذكريات | `/api/memories` | Memories by year, "مين ده؟" game, weekly voice story |
 | الكلام | `/api/chat` | Group chat: replies, reactions, 5-minute self-delete, admin delete + log |
-| الشجرة | `/api/tree` | People, person pages, admin edits, member suggestions |
+| الشجرة | `/api/tree` | People, person pages, admin edits, member suggestions, bulk import |
 | تقويم | `/api/calendar` | Events, RSVP, birthdays from profiles |
 | الأرقام | `/api/directory/numbers` | Phone directory, opt-in only |
 | الدليل | `/api/directory/trust` | Recommendations that name who used them |
@@ -30,6 +30,30 @@ frontend/                  React + Vite SPA, Arabic RTL, the notebook design
 | الدفتر | `/api/book/{year}.pdf` | The yearly book, generated on demand |
 
 Plus `api/auth/*` (register, verify, login, refresh, forgot, reset, me), `api/admin/*` (pending, activate), `api/images` (upload, read), `api/profile`.
+
+## Tree import
+
+A whole family can be loaded at once instead of one name at a time. Admin only.
+
+```
+POST /api/tree/import
+{ "dryRun": true, "people": [ ... ] }
+```
+
+Each person: `fullName` (required), `key` (a handle for the children to point at), `parentKey`
+(another line's key) or `parentId` (an existing person's GUID), and optionally `relation`,
+`birthYear`, `deathYear`, `city`, `note`, `photoImageId`, `memberId`.
+
+- `dryRun: true` reports what would happen and writes nothing.
+- Nothing is written unless every line is valid; the answer lists `problems` with a path per line.
+- Re-running the same file corrects instead of duplicating: a person is matched by `id`, or by
+  name under the same parent. A field the line leaves out keeps the value the site already has.
+
+```bash
+curl -X POST "$API/api/tree/import" \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  --data @family.json
+```
 
 ## Configure
 

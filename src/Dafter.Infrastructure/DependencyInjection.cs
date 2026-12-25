@@ -77,6 +77,7 @@ public static class DependencyInjection
 
         services.AddScoped<Dafter.Application.Tree.TreeReader>();
         services.AddScoped<Dafter.Application.Tree.TreeWriteHandler>();
+        services.AddScoped<Dafter.Application.Tree.TreeImportHandler>();
 
         services.AddScoped<Dafter.Application.Calendar.CalendarReader>();
         services.AddScoped<Dafter.Application.Calendar.EventWriteHandler>();
