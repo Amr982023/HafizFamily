@@ -51,11 +51,20 @@ public sealed class MemoryEngagementController(EngagementHandler engagement) : A
         FromResult(await engagement.ToggleReactionAsync(EngagementTarget.Memory, id, MemberId, kind, ct));
 }
 
-/// <summary>The member list that fills the shared filter chips on every section.</summary>
+/// <summary>The member list that fills the shared filter chips on every section, and the one
+/// place a birthday is set from outside the profile page.</summary>
 [Route("api/members")]
 [Authorize]
-public sealed class MembersFilterController(MemberChoices choices) : ApiControllerBase
+public sealed class MembersController(MemberChoices choices, Dafter.Application.Members.SetBirthdayHandler birthdays)
+    : ApiControllerBase
 {
     [HttpGet("choices")]
     public async Task<IActionResult> Choices(CancellationToken ct) => Ok(await choices.ActiveAsync(ct));
+
+    /// <summary>Writes the member's own birth date, the field the profile page edits. No event.</summary>
+    [HttpPut("{id:guid}/birthday")]
+    public async Task<IActionResult> SetBirthday(Guid id, [FromBody] BirthdayRequest request, CancellationToken ct) =>
+        FromResult(await birthdays.HandleAsync(id, request.BirthDate, ct));
 }
+
+public sealed record BirthdayRequest(DateOnly? BirthDate);

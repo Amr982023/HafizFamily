@@ -103,13 +103,20 @@ public sealed class Member
 
     public void SetPhone(string? phone) => Phone = string.IsNullOrWhiteSpace(phone) ? null : phone.Trim();
 
-    public void UpdateProfile(string? branch, string? relation, DateOnly? birthDate, string? city)
+    /// <summary>A profile save carries only the fields it means to change, so saving a phone number
+    /// cannot blank the birthday and saving a birthday cannot blank the city.</summary>
+    public void Apply(ProfileEdit edit)
     {
-        Branch = string.IsNullOrWhiteSpace(branch) ? null : branch.Trim();
-        Relation = string.IsNullOrWhiteSpace(relation) ? null : relation.Trim();
-        BirthDate = birthDate;
-        City = string.IsNullOrWhiteSpace(city) ? null : city.Trim();
+        if (edit.HasBranch) Branch = Clean(edit.Branch);
+        if (edit.HasRelation) Relation = Clean(edit.Relation);
+        if (edit.HasBirthDate) BirthDate = edit.BirthDate;
+        if (edit.HasCity) City = Clean(edit.City);
     }
+
+    /// <summary>The birthday on its own, the field the calendar's «ضيف عيد ميلاد» writes.</summary>
+    public void SetBirthDate(DateOnly? birthDate) => BirthDate = birthDate;
+
+    private static string? Clean(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 
     public void SetNumbersOptIn(bool optIn) => NumbersOptIn = optIn;
 
@@ -119,3 +126,10 @@ public sealed class Member
 
     private static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();
 }
+
+/// <summary>Which profile fields a save actually carried. Absent is not the same as empty.</summary>
+public sealed record ProfileEdit(
+    bool HasBranch, string? Branch,
+    bool HasRelation, string? Relation,
+    bool HasBirthDate, DateOnly? BirthDate,
+    bool HasCity, string? City);

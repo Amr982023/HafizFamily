@@ -1,4 +1,7 @@
+using System.Globalization;
+using System.Text.Json;
 using Dafter.Application.Common;
+using Dafter.Domain.Members;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -9,16 +12,27 @@ namespace Dafter.Api.Controllers;
 [Authorize]
 public sealed class ProfileController(IAppDbContext db) : ApiControllerBase
 {
+    /// <summary>
+    /// A save carries only the fields it means to change: the body is read as it arrived, so
+    /// showing your number cannot blank your birthday, and a birthday cannot blank your city.
+    /// </summary>
     [HttpPut]
-    public async Task<IActionResult> Update([FromBody] ProfileRequest request, CancellationToken ct)
+    public async Task<IActionResult> Update([FromBody] Dictionary<string, JsonElement> body, CancellationToken ct)
     {
         var member = await db.Members.FirstOrDefaultAsync(m => m.Id == MemberId, ct);
         if (member is null) return NotFound();
 
-        member.UpdateProfile(request.Branch, request.Relation, request.BirthDate, request.City);
-        member.SetPhone(request.Phone);
-        if (request.NumbersOptIn is not null) member.SetNumbersOptIn(request.NumbersOptIn.Value);
-        if (request.MapOptIn is not null) member.SetMapOptIn(request.MapOptIn.Value);
+        var fields = new Dictionary<string, JsonElement>(body, StringComparer.OrdinalIgnoreCase);
+
+        member.Apply(new ProfileEdit(
+            fields.ContainsKey("branch"), Text(fields, "branch"),
+            fields.ContainsKey("relation"), Text(fields, "relation"),
+            fields.ContainsKey("birthDate"), Date(fields, "birthDate"),
+            fields.ContainsKey("city"), Text(fields, "city")));
+
+        if (fields.ContainsKey("phone")) member.SetPhone(Text(fields, "phone"));
+        if (Flag(fields, "numbersOptIn") is { } numbers) member.SetNumbersOptIn(numbers);
+        if (Flag(fields, "mapOptIn") is { } map) member.SetMapOptIn(map);
         await db.SaveChangesAsync(ct);
 
         return Ok(new
@@ -28,7 +42,19 @@ public sealed class ProfileController(IAppDbContext db) : ApiControllerBase
             member.NumbersOptIn, member.MapOptIn
         });
     }
-}
 
-public sealed record ProfileRequest(string? Branch, string? Relation, DateOnly? BirthDate, string? City,
-    string? Phone, bool? NumbersOptIn, bool? MapOptIn);
+    private static string? Text(Dictionary<string, JsonElement> fields, string name) =>
+        fields.TryGetValue(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+
+    private static DateOnly? Date(Dictionary<string, JsonElement> fields, string name)
+    {
+        var text = Text(fields, name);
+        if (string.IsNullOrWhiteSpace(text)) return null;
+        return DateOnly.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date) ? date : null;
+    }
+
+    private static bool? Flag(Dictionary<string, JsonElement> fields, string name) =>
+        fields.TryGetValue(name, out var value) && value.ValueKind is JsonValueKind.True or JsonValueKind.False
+            ? value.GetBoolean()
+            : null;
+}

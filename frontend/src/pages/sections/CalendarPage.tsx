@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
-import { calendar, type Birthday, type CalEvent, type SectionFilter } from '../../api/endpoints';
-import { Filters } from '../../components/Filters';
+import { calendar, directory, members, type Birthday, type CalEvent, type MemberChoice, type SectionFilter } from '../../api/endpoints';
+import { Filters, MONTHS, daysIn } from '../../components/Filters';
 import { SECTIONS } from '../../sections';
 import { SectionPage } from './SectionPage';
 
 const section = SECTIONS.find((s) => s.key === 'calendar')!;
 const WEEKDAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+
+/** Birth years to choose from: this year back to 1920, plus whatever a member already has. */
+const birthdayYears = Array.from({ length: new Date().getFullYear() - 1919 }, (_, i) => new Date().getFullYear() - i);
 
 export function CalendarPage() {
   const now = new Date();
@@ -17,6 +20,11 @@ export function CalendarPage() {
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<SectionFilter>({});
   const [yearsVersion, setYearsVersion] = useState(0);
+  const [memberChoices, setMemberChoices] = useState<MemberChoice[]>([]);
+  const [birthdayOpen, setBirthdayOpen] = useState(false);
+  const [birthday, setBirthday] = useState<{ memberId: string; year: number | null; month: number | null; day: number | null }>(
+    { memberId: '', year: null, month: null, day: null });
+  const [birthdayNotice, setBirthdayNotice] = useState<string | null>(null);
 
   async function load() {
     try {
@@ -43,6 +51,50 @@ export function CalendarPage() {
       await load();
     } catch {
       setError('المناسبة متسجلتش.');
+    }
+  }
+
+  /** The member list carries each birthday, so picking a name fills the date in. */
+  async function openBirthday() {
+    setBirthdayNotice(null);
+    setError(null);
+    if (!birthdayOpen && memberChoices.length === 0) {
+      try {
+        setMemberChoices(await directory.members());
+      } catch {
+        setError('قايمة الأعضاء مش راضية تفتح.');
+      }
+    }
+    setBirthdayOpen((open) => !open);
+  }
+
+  function pickMember(memberId: string) {
+    const chosen = memberChoices.find((m) => m.id === memberId);
+    const [y, m, d] = (chosen?.birthDate ?? '').split('-');
+    setBirthday({
+      memberId,
+      year: y ? Number(y) : null,
+      month: m ? Number(m) : null,
+      day: d ? Number(d) : null,
+    });
+  }
+
+  async function saveBirthday(event: React.FormEvent) {
+    event.preventDefault();
+    if (!birthday.memberId || !birthday.year || !birthday.month || !birthday.day) {
+      setError('اختار العضو والتاريخ كامل: يوم وشهر وسنة.');
+      return;
+    }
+    const pad = (value: number) => String(value).padStart(2, '0');
+    try {
+      await members.setBirthday(birthday.memberId, `${birthday.year}-${pad(birthday.month)}-${pad(birthday.day)}`);
+      setBirthdayOpen(false);
+      setBirthdayNotice('عيد الميلاد اتسجل، وهيظهر في «أعياد ميلاد قريبة».');
+      setError(null);
+      setBirthday({ memberId: '', year: null, month: null, day: null });
+      await load();
+    } catch {
+      setError('عيد الميلاد مش راضي يتحفظ. راجع التاريخ.');
     }
   }
 
@@ -116,8 +168,44 @@ export function CalendarPage() {
           <input value={form.place} onChange={(e) => setForm({ ...form, place: e.target.value })} placeholder="المكان"
             style={{ width: 150, height: 40, borderRadius: 8, border: '1px solid rgba(120,100,70,.3)', padding: '0 10px', background: 'rgba(255,255,255,.6)' }} />
           <button className="btn btn--gold" type="submit">أضف مناسبة</button>
+          <button className="btn btn--ghost" type="button" onClick={openBirthday}>
+            {birthdayOpen ? 'اقفل عيد الميلاد' : 'ضيف عيد ميلاد'}
+          </button>
         </div>
       </form>
+
+      {birthdayOpen && (
+        <form className="card" style={{ marginTop: 10 }} onSubmit={saveBirthday}>
+          <div className="small" style={{ color: '#4a4034' }}>عيد ميلاد عضو — بيتحفظ على صفحته، مش كمناسبة</div>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
+            <select value={birthday.memberId} onChange={(e) => pickMember(e.target.value)} aria-label="العضو"
+              style={{ flex: 1, minWidth: 170, height: 40, borderRadius: 8, border: '1px solid rgba(120,100,70,.3)', padding: '0 8px', background: 'rgba(255,255,255,.6)', fontFamily: 'inherit' }}>
+              <option value="">مين صاحب عيد الميلاد؟</option>
+              {memberChoices.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+            </select>
+            <select value={birthday.day ?? ''} aria-label="اليوم" disabled={!birthday.month}
+              onChange={(e) => setBirthday({ ...birthday, day: e.target.value ? Number(e.target.value) : null })}
+              style={{ height: 40, borderRadius: 8, border: '1px solid rgba(120,100,70,.3)', padding: '0 8px', background: 'rgba(255,255,255,.6)', fontFamily: 'inherit' }}>
+              <option value="">اليوم</option>
+              {daysIn(birthday.year ?? now.getFullYear(), birthday.month).map((d) => <option key={d} value={d}>{d}</option>)}
+            </select>
+            <select value={birthday.month ?? ''} aria-label="الشهر"
+              onChange={(e) => setBirthday({ ...birthday, month: e.target.value ? Number(e.target.value) : null, day: null })}
+              style={{ height: 40, borderRadius: 8, border: '1px solid rgba(120,100,70,.3)', padding: '0 8px', background: 'rgba(255,255,255,.6)', fontFamily: 'inherit' }}>
+              <option value="">الشهر</option>
+              {MONTHS.map((name, i) => <option key={name} value={i + 1}>{name}</option>)}
+            </select>
+            <select value={birthday.year ?? ''} aria-label="السنة"
+              onChange={(e) => setBirthday({ ...birthday, year: e.target.value ? Number(e.target.value) : null })}
+              style={{ height: 40, borderRadius: 8, border: '1px solid rgba(120,100,70,.3)', padding: '0 8px', background: 'rgba(255,255,255,.6)', fontFamily: 'inherit' }}>
+              <option value="">السنة</option>
+              {birthdayYears.map((y) => <option key={y} value={y}>{y}</option>)}
+            </select>
+            <button className="btn btn--gold" type="submit">احفظ عيد الميلاد</button>
+          </div>
+        </form>
+      )}
+      {birthdayNotice && <div className="form-ok">{birthdayNotice}</div>}
       {error && <div className="form-error">{error}</div>}
     </SectionPage>
   );

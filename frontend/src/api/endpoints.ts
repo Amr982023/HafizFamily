@@ -11,7 +11,7 @@ export function filterQuery(f: SectionFilter): string {
   return parts.length ? `&${parts.join('&')}` : '';
 }
 
-export interface MemberChoice { id: string; name: string; }
+export interface MemberChoice { id: string; name: string; birthDate?: string | null; }
 export interface CommentRow { id: string; authorName: string; authorId: string; body: string; createdAt: string; }
 export interface ReactorRow { memberId: string; name: string; }
 
@@ -200,6 +200,12 @@ export const calendar = {
     request<string>('/api/calendar', { method: 'POST', body: JSON.stringify(payload) }),
   rsvp: (id: string, answer: string, headcount = 1) =>
     request<boolean>(`/api/calendar/${id}/rsvp`, { method: 'POST', body: JSON.stringify({ answer, headcount }) }),
+};
+
+/** The one place a birthday is written from outside the profile page: the member's own date. */
+export const members = {
+  setBirthday: (id: string, birthDate: string) =>
+    request<string>(`/api/members/${id}/birthday`, { method: 'PUT', body: JSON.stringify({ birthDate }) }),
 };
 
 export const directory = {

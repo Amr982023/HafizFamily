@@ -39,6 +39,14 @@ const memoryRows: DemoMemory[] = [
   { id: 'mm5', year: 2019, month: 8, day: null, title: 'فرح مريم', body: '', createdByName: 'كريم', imageIds: ['img-a'], createdAt: now, likes: 5, likedByMe: false, comments: 0, mine: true, coverImageId: 'img-a' },
 ];
 
+/** The demo's members. Mutable, so setting a birthday from the calendar really lands. */
+const demoMembers: Array<{ id: string; name: string; birthDate: string | null }> = [
+  { id: 'm1', name: 'محمود عبد الحفيظ', birthDate: '1952-03-08' },
+  { id: 'm2', name: 'هدى', birthDate: null },
+  { id: 'm3', name: 'فاطمة سيد', birthDate: null },
+  { id: 'm4', name: 'سعاد عبد الحفيظ', birthDate: '1950-01-03' },
+];
+
 const routes: Array<[RegExp, unknown]> = [
   [/\/api\/notifications/, {
     unread: 3,
@@ -56,7 +64,7 @@ const routes: Array<[RegExp, unknown]> = [
   ]],
   [/\/api\/admin\/pending/, []],
   [/\/api\/book\/[0-9]+\/summary/, { year: 2026, members: 12, memories: 5, photos: 14, dishes: 9, events: 6 }],
-  [/\/api\/members\/choices/, [{ id: 'm1', name: 'محمود عبد الحفيظ' }, { id: 'm2', name: 'هدى' }, { id: 'm3', name: 'فاطمة سيد' }, { id: 'm4', name: 'سعاد عبد الحفيظ' }]],
+  [/\/api\/members\/choices/, demoMembers],
   [/\/api\/posts\/[^/]+\/comments/, [{ id: 'k1', authorName: 'هدى', authorId: 'm2', body: 'إن شاء الله جايين.', createdAt: now }, { id: 'k2', authorName: 'كريم', authorId: 'm3', body: 'هجيب الحلو معايا.', createdAt: now }]],
   [/\/api\/posts\/[^/]+\/reactions/, [{ memberId: 'm2', name: 'هدى' }, { memberId: 'm4', name: 'سعاد' }]],
   [/\/api\/dishes\/[^/]+\/comments/, [{ id: 'k3', authorName: 'محمود', authorId: 'm1', body: 'تسلم إيدك.', createdAt: now }]],
@@ -141,6 +149,34 @@ export function installMockApi() {
         ? body.coverImageId
         : (row.imageIds[0] ?? null);
       return json(true);
+    }
+
+    // A birthday set from the calendar lands on the member, and the upcoming list follows it.
+    const birthday = url.match(/\/api\/members\/([0-9a-z-]+)\/birthday$/);
+    if (birthday && (init?.method ?? 'GET').toUpperCase() === 'PUT') {
+      const body = JSON.parse(String(init?.body ?? '{}')) as { birthDate?: string };
+      const member = demoMembers.find((row) => row.id === birthday[1]);
+      if (!member) return new Response(JSON.stringify({ title: 'member.not_found' }), { status: 404, headers: { 'Content-Type': 'application/json' } });
+      member.birthDate = body.birthDate ?? null;
+      return json(member.birthDate);
+    }
+
+    if (/\/api\/calendar\/upcoming$/.test(url)) {
+      const today = new Date(now);
+      const birthdays = demoMembers
+        .filter((member) => member.birthDate)
+        .map((member) => {
+          const [y, m, d] = member.birthDate!.split('-').map(Number);
+          const next = new Date(today.getFullYear(), m - 1, d);
+          return { memberId: member.id, name: member.name, birthDate: member.birthDate!, turning: next.getFullYear() - y, at: next.getTime() };
+        })
+        .sort((a, b) => a.at - b.at)
+        .slice(0, 5)
+        .map(({ at, ...rest }) => { void at; return rest; });
+      return json({
+        events: [{ id: 'e1', title: 'لمّة الشهر', startsAt: now, place: 'بيت محمود عبد الحفيظ', kind: 'Gathering', createdByName: 'محمود عبد الحفيظ', yes: 14, no: 2, maybe: 3, headcount: 17, myAnswer: null, cancelled: false }],
+        birthdays,
+      });
     }
 
     // The shelf's own archive: how many memories and photos sit under each year.
