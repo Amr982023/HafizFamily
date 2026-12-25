@@ -1,6 +1,11 @@
-import type { ReactNode } from 'react';
+import type { ReactNode } from "react";
 
-export function AuthShell({ title, description, children, footer }: {
+export function AuthShell({
+  title,
+  description,
+  children,
+  footer,
+}: {
   title: string;
   description: string;
   children: ReactNode;
@@ -13,7 +18,7 @@ export function AuthShell({ title, description, children, footer }: {
           <div className="kick">بيت الجد عبد الحفيظ</div>
           <h1>دفتر العيلة</h1>
           <div className="sub">عيلة عبد الحفيظ</div>
-          <div className="plate">من ١٩٦٥ لحد النهاردة</div>
+          <div className="plate">«كل حكاياتنا محفوظة في مكان واحد»</div>
         </section>
         <div className="spine" aria-hidden="true" />
         <section className="page">
