@@ -2,7 +2,7 @@ import type { Person } from '../../api/endpoints';
 
 /** One card in the tree. The numbers are the ones the stylesheet draws, so they live together. */
 export const NODE_W = 158;
-export const NODE_H = 122;
+export const NODE_H = 148;
 export const GAP_X = 22;
 export const GAP_Y = 64;
 const ROOT_GAP = 72;

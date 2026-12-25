@@ -13,6 +13,7 @@ public sealed record TreeImportPerson(
     string? ParentKey = null,
     Guid? ParentId = null,
     string? Relation = null,
+    string? SpouseName = null,
     int? BirthYear = null,
     int? DeathYear = null,
     string? City = null,
@@ -89,6 +90,8 @@ public sealed class TreeImportHandler(IAppDbContext db)
 
             if (line.Relation is { Length: > 80 })
                 problems.Add(new($"{path}.relation", "relation_too_long", "صلة القرابة أطول من ٨٠ حرف."));
+            if (line.SpouseName is { Length: > 200 })
+                problems.Add(new($"{path}.spouseName", "spouse_too_long", "اسم الزوج/الزوجة أطول من ٢٠٠ حرف."));
             if (line.City is { Length: > 120 })
                 problems.Add(new($"{path}.city", "city_too_long", "المدينة أطول من ١٢٠ حرف."));
             if (line.Note is { Length: > 1000 })
@@ -172,7 +175,8 @@ public sealed class TreeImportHandler(IAppDbContext db)
             {
                 var person = new Person(Guid.NewGuid(), line.FullName, line.MemberId, statedParent, line.BirthYear, line.Relation);
                 person.Edit(line.FullName, statedParent, line.BirthYear, line.DeathYear,
-                    Trimmed(line.Relation), Trimmed(line.City), Trimmed(line.Note), line.PhotoImageId, line.MemberId);
+                    Trimmed(line.Relation), Trimmed(line.SpouseName), Trimmed(line.City), Trimmed(line.Note),
+                    line.PhotoImageId, line.MemberId);
 
                 db.People.Add(person);
                 people.Add(person);
@@ -196,9 +200,9 @@ public sealed class TreeImportHandler(IAppDbContext db)
             var before = Fingerprint(target);
             target.Edit(line.FullName, parentId,
                 line.BirthYear ?? target.BirthYear, line.DeathYear ?? target.DeathYear,
-                Trimmed(line.Relation) ?? target.Relation, Trimmed(line.City) ?? target.City,
-                Trimmed(line.Note) ?? target.Note, line.PhotoImageId ?? target.PhotoImageId,
-                line.MemberId ?? target.MemberId);
+                Trimmed(line.Relation) ?? target.Relation, Trimmed(line.SpouseName) ?? target.SpouseName,
+                Trimmed(line.City) ?? target.City, Trimmed(line.Note) ?? target.Note,
+                line.PhotoImageId ?? target.PhotoImageId, line.MemberId ?? target.MemberId);
             var changed = !before.Equals(Fingerprint(target));
 
             claimed.Add(target.Id);
@@ -214,9 +218,9 @@ public sealed class TreeImportHandler(IAppDbContext db)
         return TreeImportOutcome.Ok(new TreeImportResult(request.DryRun, created, updated, unchanged, rows));
     }
 
-    private static (string, Guid?, int?, int?, string?, string?, string?, Guid?, Guid?) Fingerprint(Person person) =>
+    private static (string, Guid?, int?, int?, string?, string?, string?, string?, Guid?, Guid?) Fingerprint(Person person) =>
         (person.FullName, person.ParentPersonId, person.BirthYear, person.DeathYear,
-            person.Relation, person.City, person.Note, person.PhotoImageId, person.MemberId);
+            person.Relation, person.SpouseName, person.City, person.Note, person.PhotoImageId, person.MemberId);
 
     /// <summary>Same name under the same parent is the same person: that is what makes a re-run safe.
     /// With no parent stated, the name alone is enough.</summary>

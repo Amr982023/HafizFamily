@@ -43,7 +43,7 @@ export interface ChatMessage {
 export interface Person {
   id: string; fullName: string; memberId: string | null; parentPersonId: string | null;
   birthYear: number | null; deathYear: number | null; relation: string | null; city: string | null; note: string | null;
-  photoImageId: string | null;
+  photoImageId: string | null; spouseName: string | null;
 }
 
 /** One line of a dictated family, as the admin's JSON file carries it. */
@@ -54,6 +54,7 @@ export interface TreeImportPerson {
   parentKey?: string | null;
   parentId?: string | null;
   relation?: string | null;
+  spouseName?: string | null;
   birthYear?: number | null;
   deathYear?: number | null;
   city?: string | null;
@@ -149,7 +150,7 @@ export const tree = {
   person: (id: string) => request<PersonPage>(`/api/tree/${id}`),
   add: (payload: Partial<Person> & { fullName: string }) =>
     request<string>('/api/tree', { method: 'POST', body: JSON.stringify(payload) }),
-  update: (id: string, payload: { relation?: string | null; city?: string | null; note?: string | null; deathYear?: number | null; photoImageId?: string | null }) =>
+  update: (id: string, payload: { relation?: string | null; city?: string | null; note?: string | null; deathYear?: number | null; photoImageId?: string | null; spouseName?: string | null }) =>
     request<boolean>(`/api/tree/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
   suggest: (payload: { fullName: string; parentPersonId?: string | null; relation?: string }) =>
     request<string>('/api/tree/suggestions', { method: 'POST', body: JSON.stringify(payload) }),

@@ -8,7 +8,8 @@ using Microsoft.EntityFrameworkCore;
 namespace Dafter.Application.Tree;
 
 public sealed record PersonDto(Guid Id, string FullName, Guid? MemberId, Guid? ParentPersonId,
-    int? BirthYear, int? DeathYear, string? Relation, string? City, string? Note, Guid? PhotoImageId);
+    int? BirthYear, int? DeathYear, string? Relation, string? City, string? Note, Guid? PhotoImageId,
+    string? SpouseName);
 
 public sealed record PersonPageDto(PersonDto Person, IReadOnlyList<PersonDto> Children,
     IReadOnlyList<PersonDto> Siblings, int PhotoCount, int MemoryCount);
@@ -16,7 +17,8 @@ public sealed record PersonPageDto(PersonDto Person, IReadOnlyList<PersonDto> Ch
 public sealed class TreeReader(IAppDbContext db)
 {
     private static readonly Expression<Func<Person, PersonDto>> Projection = p => new PersonDto(
-        p.Id, p.FullName, p.MemberId, p.ParentPersonId, p.BirthYear, p.DeathYear, p.Relation, p.City, p.Note, p.PhotoImageId);
+        p.Id, p.FullName, p.MemberId, p.ParentPersonId, p.BirthYear, p.DeathYear, p.Relation, p.City, p.Note,
+        p.PhotoImageId, p.SpouseName);
 
     public async Task<IReadOnlyList<PersonDto>> AllAsync(CancellationToken ct) =>
         await db.People.OrderBy(p => p.BirthYear).Select(Projection).ToListAsync(ct);
@@ -42,25 +44,26 @@ public sealed class TreeReader(IAppDbContext db)
 
 public sealed class TreeWriteHandler(IAppDbContext db, IClock clock)
 {
-    public async Task<Result<Guid>> AddAsync(string fullName, Guid? parentPersonId, Guid? memberId, int? birthYear, string? relation, string? city, CancellationToken ct)
+    public async Task<Result<Guid>> AddAsync(string fullName, Guid? parentPersonId, Guid? memberId, int? birthYear,
+        string? relation, string? city, string? spouseName, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(fullName)) return Result<Guid>.Fail("person.name_required", "الاسم مطلوب.");
         if (parentPersonId is not null && !await db.People.AnyAsync(p => p.Id == parentPersonId, ct))
             return Result<Guid>.Fail("person.parent_missing", "الأب/الأم في الشجرة مش موجود.");
 
         var person = new Person(Guid.NewGuid(), fullName, memberId, parentPersonId, birthYear, relation);
-        person.Update(relation, city, null, null);
+        person.Update(relation, city, null, null, null, spouseName);
         db.People.Add(person);
         await db.SaveChangesAsync(ct);
         return Result<Guid>.Ok(person.Id);
     }
 
     public async Task<Result<bool>> UpdateAsync(Guid id, string? relation, string? city, string? note, int? deathYear,
-        Guid? photoImageId, CancellationToken ct)
+        Guid? photoImageId, string? spouseName, CancellationToken ct)
     {
         var person = await db.People.FirstOrDefaultAsync(p => p.Id == id, ct);
         if (person is null) return Result<bool>.Fail("person.not_found", "الشخص مش موجود.");
-        person.Update(relation, city, note, deathYear, photoImageId);
+        person.Update(relation, city, note, deathYear, photoImageId, spouseName);
         await db.SaveChangesAsync(ct);
         return Result<bool>.Ok(true);
     }

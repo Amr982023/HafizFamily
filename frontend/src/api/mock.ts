@@ -8,20 +8,20 @@
 const now = new Date().toISOString();
 
 const people = [
-  { id: 'p1', fullName: 'الحاج عبد الحفيظ', memberId: null, parentPersonId: null, birthYear: 1928, deathYear: 2017, relation: 'الجد', city: 'القاهرة', note: 'أصل العيلة. البيت اللي في الحلمية اتفتح سنة ١٩٥٢.', photoImageId: 'ph-1' },
-  { id: 'p2', fullName: 'محمود عبد الحفيظ', memberId: null, parentPersonId: 'p1', birthYear: 1952, deathYear: null, relation: 'الابن الكبير', city: 'الجيزة', note: null, photoImageId: 'ph-2' },
-  { id: 'p3', fullName: 'سعاد عبد الحفيظ', memberId: null, parentPersonId: 'p1', birthYear: 1950, deathYear: null, relation: 'البنت الكبيرة', city: 'الإسكندرية', note: null, photoImageId: 'ph-3' },
-  { id: 'p4', fullName: 'نادية عبد الحفيظ', memberId: null, parentPersonId: 'p1', birthYear: 1958, deathYear: null, relation: 'البنت الصغيرة', city: 'القاهرة', note: null, photoImageId: null },
-  { id: 'p5', fullName: 'كريم محمود', memberId: null, parentPersonId: 'p2', birthYear: 1994, deathYear: null, relation: 'حفيد', city: 'القاهرة', note: null, photoImageId: 'ph-5' },
-  { id: 'p6', fullName: 'هدى محمود', memberId: null, parentPersonId: 'p2', birthYear: 1985, deathYear: null, relation: 'حفيدة', city: 'القاهرة', note: null, photoImageId: 'ph-6' },
-  { id: 'p7', fullName: 'مريم محمود', memberId: null, parentPersonId: 'p2', birthYear: 1988, deathYear: null, relation: 'حفيدة', city: 'القاهرة', note: null, photoImageId: null },
-  { id: 'p8', fullName: 'فاطمة سيد', memberId: null, parentPersonId: 'p3', birthYear: 1986, deathYear: null, relation: 'حفيدة', city: 'الإسكندرية', note: null, photoImageId: 'ph-8' },
-  { id: 'p9', fullName: 'نيرة سيد', memberId: null, parentPersonId: 'p3', birthYear: 1990, deathYear: null, relation: 'حفيدة', city: 'الإسكندرية', note: null, photoImageId: null },
-  { id: 'p10', fullName: 'يوسف كريم', memberId: null, parentPersonId: 'p5', birthYear: 2020, deathYear: null, relation: 'ابن كريم', city: 'القاهرة', note: null, photoImageId: 'ph-10' },
-  { id: 'p11', fullName: 'ليلى كريم', memberId: null, parentPersonId: 'p5', birthYear: 2022, deathYear: null, relation: 'بنت كريم', city: 'القاهرة', note: null, photoImageId: null },
-  { id: 'p12', fullName: 'عمر كريم', memberId: null, parentPersonId: 'p5', birthYear: 2024, deathYear: null, relation: 'ابن كريم', city: 'القاهرة', note: null, photoImageId: null },
-  { id: 'p13', fullName: 'ملك سيد', memberId: null, parentPersonId: 'p8', birthYear: 2015, deathYear: null, relation: 'حفيدة الحفيد', city: 'الإسكندرية', note: null, photoImageId: 'ph-13' },
-  { id: 'p14', fullName: 'أحمد سيد', memberId: null, parentPersonId: 'p8', birthYear: 2018, deathYear: null, relation: 'حفيد الحفيد', city: 'الإسكندرية', note: null, photoImageId: null },
+  { id: 'p1', fullName: 'الحاج عبد الحفيظ', memberId: null, parentPersonId: null, birthYear: 1928, deathYear: 2017, relation: 'الجد', city: 'القاهرة', note: 'أصل العيلة. البيت اللي في الحلمية اتفتح سنة ١٩٥٢.', photoImageId: 'ph-1', spouseName: 'ست زينب' },
+  { id: 'p2', fullName: 'محمود عبد الحفيظ', memberId: null, parentPersonId: 'p1', birthYear: 1952, deathYear: null, relation: 'الابن الكبير', city: 'الجيزة', note: null, photoImageId: 'ph-2', spouseName: 'نوال' },
+  { id: 'p3', fullName: 'سعاد عبد الحفيظ', memberId: null, parentPersonId: 'p1', birthYear: 1950, deathYear: null, relation: 'البنت الكبيرة', city: 'الإسكندرية', note: null, photoImageId: 'ph-3', spouseName: 'سيد عبد الله' },
+  { id: 'p4', fullName: 'نادية عبد الحفيظ', memberId: null, parentPersonId: 'p1', birthYear: 1958, deathYear: null, relation: 'البنت الصغيرة', city: 'القاهرة', note: null, photoImageId: null, spouseName: 'محسن' },
+  { id: 'p5', fullName: 'كريم محمود', memberId: null, parentPersonId: 'p2', birthYear: 1994, deathYear: null, relation: 'حفيد', city: 'القاهرة', note: null, photoImageId: 'ph-5', spouseName: 'منى' },
+  { id: 'p6', fullName: 'هدى محمود', memberId: null, parentPersonId: 'p2', birthYear: 1985, deathYear: null, relation: 'حفيدة', city: 'القاهرة', note: null, photoImageId: 'ph-6', spouseName: 'أيمن' },
+  { id: 'p7', fullName: 'مريم محمود', memberId: null, parentPersonId: 'p2', birthYear: 1988, deathYear: null, relation: 'حفيدة', city: 'القاهرة', note: null, photoImageId: null, spouseName: null },
+  { id: 'p8', fullName: 'فاطمة سيد', memberId: null, parentPersonId: 'p3', birthYear: 1986, deathYear: null, relation: 'حفيدة', city: 'الإسكندرية', note: null, photoImageId: 'ph-8', spouseName: 'حسن' },
+  { id: 'p9', fullName: 'نيرة سيد', memberId: null, parentPersonId: 'p3', birthYear: 1990, deathYear: null, relation: 'حفيدة', city: 'الإسكندرية', note: null, photoImageId: null, spouseName: null },
+  { id: 'p10', fullName: 'يوسف كريم', memberId: null, parentPersonId: 'p5', birthYear: 2020, deathYear: null, relation: 'ابن كريم', city: 'القاهرة', note: null, photoImageId: 'ph-10', spouseName: null },
+  { id: 'p11', fullName: 'ليلى كريم', memberId: null, parentPersonId: 'p5', birthYear: 2022, deathYear: null, relation: 'بنت كريم', city: 'القاهرة', note: null, photoImageId: null, spouseName: null },
+  { id: 'p12', fullName: 'عمر كريم', memberId: null, parentPersonId: 'p5', birthYear: 2024, deathYear: null, relation: 'ابن كريم', city: 'القاهرة', note: null, photoImageId: null, spouseName: null },
+  { id: 'p13', fullName: 'ملك سيد', memberId: null, parentPersonId: 'p8', birthYear: 2015, deathYear: null, relation: 'حفيدة الحفيد', city: 'الإسكندرية', note: null, photoImageId: 'ph-13', spouseName: null },
+  { id: 'p14', fullName: 'أحمد سيد', memberId: null, parentPersonId: 'p8', birthYear: 2018, deathYear: null, relation: 'حفيد الحفيد', city: 'الإسكندرية', note: null, photoImageId: null, spouseName: null },
 ];
 
 const routes: Array<[RegExp, unknown]> = [

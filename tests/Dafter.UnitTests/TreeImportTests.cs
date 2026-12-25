@@ -19,7 +19,7 @@ public sealed class TreeImportTests
         var outcome = await handler.HandleAsync(new TreeImportRequest(
         [
             new TreeImportPerson(Key: "karim", FullName: "كريم محمود", ParentKey: "mahmoud", Relation: "حفيد", BirthYear: 1994),
-            new TreeImportPerson(Key: "grandfather", FullName: "الحاج عبد الحفيظ", Relation: "الجد", BirthYear: 1928, DeathYear: 2017),
+            new TreeImportPerson(Key: "grandfather", FullName: "الحاج عبد الحفيظ", Relation: "الجد", SpouseName: "ست زينب", BirthYear: 1928, DeathYear: 2017),
             new TreeImportPerson(Key: "mahmoud", FullName: "محمود عبد الحفيظ", ParentKey: "grandfather", Relation: "الابن الكبير", BirthYear: 1952),
             new TreeImportPerson(Key: "huda", FullName: "هدى محمود", ParentKey: "mahmoud", Relation: "حفيدة", BirthYear: 1985),
         ]), default);
@@ -39,6 +39,7 @@ public sealed class TreeImportTests
         Assert.Equal(grandfather.Id, mahmoud.ParentPersonId);
         Assert.Equal(mahmoud.Id, karim.ParentPersonId);
         Assert.Equal(2017, grandfather.DeathYear);
+        Assert.Equal("ست زينب", grandfather.SpouseName);
     }
 
     [Fact]
@@ -125,12 +126,13 @@ public sealed class TreeImportTests
         await handler.HandleAsync(new TreeImportRequest(
         [
             new TreeImportPerson(Key: "grandfather", FullName: "الحاج عبد الحفيظ"),
-            new TreeImportPerson(Key: "mahmoud", FullName: "محمود عبد الحفيظ", ParentKey: "grandfather", PhotoImageId: photo, City: "الجيزة"),
+            new TreeImportPerson(Key: "mahmoud", FullName: "محمود عبد الحفيظ", ParentKey: "grandfather", PhotoImageId: photo, City: "الجيزة", SpouseName: "نوال"),
         ]), default);
 
         var before = await db.People.SingleAsync(p => p.FullName == "محمود عبد الحفيظ");
         var beforeParent = before.ParentPersonId;
         var beforePhoto = before.PhotoImageId;
+        var beforeSpouse = before.SpouseName;
         Assert.Equal(photo, beforePhoto);
         Assert.NotNull(beforeParent);
 
@@ -142,6 +144,8 @@ public sealed class TreeImportTests
         Assert.Equal(1, outcome.Result!.Updated);
         Assert.Equal(beforeParent, after.ParentPersonId);
         Assert.Equal(beforePhoto, after.PhotoImageId);
+        Assert.Equal(beforeSpouse, after.SpouseName);
+        Assert.Equal("نوال", after.SpouseName);
         Assert.Equal("الابن الكبير", after.Relation);
     }
 }

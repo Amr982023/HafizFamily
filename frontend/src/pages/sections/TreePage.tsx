@@ -18,7 +18,7 @@ export function TreePage() {
   const [open, setOpen] = useState<PersonPage | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [form, setForm] = useState({ fullName: '', parentPersonId: '', relation: '' });
+  const [form, setForm] = useState({ fullName: '', parentPersonId: '', relation: '', spouseName: '' });
 
   const layout = useMemo(() => buildLayout(people), [people]);
 
@@ -54,6 +54,17 @@ export function TreePage() {
     }
   }
 
+  async function setSpouse(name: string | null) {
+    if (!open) return;
+    try {
+      await tree.update(open.person.id, { spouseName: name });
+      await load();
+      setOpen(await tree.person(open.person.id));
+    } catch {
+      setError('اسم الزوج/الزوجة مش راضي يتسجل.');
+    }
+  }
+
   async function add(event: React.FormEvent) {
     event.preventDefault();
     if (!form.fullName.trim()) return;
@@ -63,16 +74,21 @@ export function TreePage() {
       fullName: form.fullName.trim(),
       parentPersonId: form.parentPersonId || null,
       relation: form.relation || null,
+      spouseName: form.spouseName.trim() || null,
     };
     try {
       if (isAdmin) {
         await tree.add(payload);
         setNotice('اتضاف في الشجرة.');
       } else {
-        await tree.suggest({ fullName: payload.fullName, parentPersonId: payload.parentPersonId, relation: payload.relation ?? undefined });
+        await tree.suggest({
+          fullName: payload.fullName,
+          parentPersonId: payload.parentPersonId,
+          relation: payload.relation ?? undefined,
+        });
         setNotice('اتسجل كاقتراح، ومستني الأدمن يراجعه.');
       }
-      setForm({ fullName: '', parentPersonId: '', relation: '' });
+      setForm({ fullName: '', parentPersonId: '', relation: '', spouseName: '' });
       await load();
     } catch {
       setError('مش هينفع نضيف الاسم ده.');
@@ -108,6 +124,8 @@ export function TreePage() {
           </select>
           <input value={form.relation} onChange={(e) => setForm({ ...form, relation: e.target.value })} placeholder="صلة القرابة"
             style={{ width: 140, height: 40, borderRadius: 8, border: '1px solid rgba(120,100,70,.3)', padding: '0 10px', background: 'rgba(255,255,255,.6)' }} />
+          <input value={form.spouseName} onChange={(e) => setForm({ ...form, spouseName: e.target.value })} placeholder="اسم الزوج/الزوجة"
+            style={{ width: 160, height: 40, borderRadius: 8, border: '1px solid rgba(120,100,70,.3)', padding: '0 10px', background: 'rgba(255,255,255,.6)' }} />
           <button className="btn btn--gold" type="submit">أضف</button>
         </div>
       </form>
@@ -119,7 +137,7 @@ export function TreePage() {
 
       {open && (
         <aside className="tree-panel" aria-label="صفحة الشخص">
-          <PersonPanel page={open} canEdit={isAdmin} onSelect={select} onPhoto={setPhoto} onClose={() => setOpen(null)} />
+          <PersonPanel page={open} canEdit={isAdmin} onSelect={select} onPhoto={setPhoto} onSpouse={setSpouse} onClose={() => setOpen(null)} />
         </aside>
       )}
     </SectionPage>

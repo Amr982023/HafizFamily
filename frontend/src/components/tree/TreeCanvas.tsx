@@ -240,6 +240,7 @@ export function TreeCanvas({ layout, selectedId, onSelect }: TreeCanvasProps) {
             <Face person={node.person} />
             <span className="tree__name">{node.person.fullName}</span>
             <span className="tree__rel">{relationLine(node.person)}</span>
+            <span className="tree__spouse">{node.person.spouseName ? `مع ${node.person.spouseName}` : ''}</span>
           </button>
         ))}
       </div>

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Person, PersonPage } from '../../api/endpoints';
 import { uploadImage } from '../../api/endpoints';
 import { useImageUrl } from '../../hooks/useImage';
@@ -9,11 +9,12 @@ interface PersonPanelProps {
   canEdit: boolean;
   onSelect: (person: Person) => void;
   onPhoto: (imageId: string | null) => void;
+  onSpouse: (name: string | null) => Promise<void>;
   onClose?: () => void;
 }
 
 /** The page a person opens: their face, their line, and the people hanging off them. */
-export function PersonPanel({ page, canEdit, onSelect, onPhoto, onClose }: PersonPanelProps) {
+export function PersonPanel({ page, canEdit, onSelect, onPhoto, onSpouse, onClose }: PersonPanelProps) {
   const { person, children, siblings } = page;
   const face = useImageUrl(person.photoImageId, false);
 
@@ -40,6 +41,9 @@ export function PersonPanel({ page, canEdit, onSelect, onPhoto, onClose }: Perso
               {person.city ? ` · ${person.city}` : ''}
             </div>
             {years.length > 0 && <div className="tiny" style={{ marginTop: 2 }}>{years.join(' – ')}</div>}
+            {person.spouseName && (
+              <div className="hand" style={{ fontSize: 14, marginTop: 4 }}>مع {person.spouseName}</div>
+            )}
           </div>
         </div>
 
@@ -70,11 +74,50 @@ export function PersonPanel({ page, canEdit, onSelect, onPhoto, onClose }: Perso
         {canEdit && (
           <>
             <hr style={{ border: 0, borderTop: '1px dotted rgba(110,100,85,.4)', margin: '12px 0 8px' }} />
-            <PhotoField imageId={person.photoImageId} onChange={onPhoto} />
+            <SpouseField value={person.spouseName} onSave={onSpouse} />
+            <div style={{ marginTop: 10 }}>
+              <PhotoField imageId={person.photoImageId} onChange={onPhoto} />
+            </div>
           </>
         )}
       </div>
     </div>
+  );
+}
+
+/** In-laws get no node of their own, so the name is typed here, on the person they married. */
+function SpouseField({ value, onSave }: { value: string | null; onSave: (name: string | null) => Promise<void> }) {
+  const [text, setText] = useState(value ?? '');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    setText(value ?? '');
+  }, [value]);
+
+  async function save(event: React.FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    try {
+      await onSave(text.trim() ? text.trim() : null);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={save}>
+      <div className="tiny">الزوج/الزوجة</div>
+      <div style={{ display: 'flex', gap: 6, marginTop: 5 }}>
+        <input
+          className="person__input"
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          placeholder="اسم الزوج/الزوجة"
+          aria-label="اسم الزوج أو الزوجة"
+        />
+        <button type="submit" className="btn btn--ghost" disabled={busy}>{busy ? 'بيحفظ…' : 'احفظ'}</button>
+      </div>
+    </form>
   );
 }
 

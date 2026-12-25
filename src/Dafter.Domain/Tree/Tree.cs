@@ -27,23 +27,29 @@ public sealed class Person
     public string? City { get; private set; }
     public string? Note { get; private set; }
 
+    /// <summary>The husband or wife, by name. In-laws are not part of the blood tree, so they do
+    /// not get a node of their own: the name lives on the person they married.</summary>
+    public string? SpouseName { get; private set; }
+
     /// <summary>The person's face in the tree. Empty means the tree draws their initials instead.</summary>
     public Guid? PhotoImageId { get; private set; }
 
     public DateTimeOffset CreatedAt { get; private set; }
 
-    public void Update(string? relation, string? city, string? note, int? deathYear, Guid? photoImageId = null)
+    public void Update(string? relation, string? city, string? note, int? deathYear,
+        Guid? photoImageId = null, string? spouseName = null)
     {
         Relation = relation;
         City = city;
         Note = note;
         DeathYear = deathYear;
         PhotoImageId = photoImageId;
+        SpouseName = spouseName;
     }
 
     /// <summary>Corrects every field at once, the name and the parent included. Used by the bulk import.</summary>
     public void Edit(string fullName, Guid? parentPersonId, int? birthYear, int? deathYear,
-        string? relation, string? city, string? note, Guid? photoImageId, Guid? memberId)
+        string? relation, string? spouseName, string? city, string? note, Guid? photoImageId, Guid? memberId)
     {
         if (string.IsNullOrWhiteSpace(fullName)) throw new DomainException("person.name_required", "A person needs a name.");
         FullName = fullName.Trim();
@@ -51,6 +57,7 @@ public sealed class Person
         BirthYear = birthYear;
         DeathYear = deathYear;
         Relation = relation;
+        SpouseName = spouseName;
         City = city;
         Note = note;
         PhotoImageId = photoImageId;
