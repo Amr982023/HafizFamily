@@ -1,31 +1,43 @@
 import { useEffect, useState } from 'react';
 import { memories, type Game, type Memory, type SectionFilter } from '../../api/endpoints';
-import { Filters } from '../../components/Filters';
+import { Filters, MONTHS, daysIn } from '../../components/Filters';
 import { Engagement } from '../../components/Engagement';
 import { ImagePicker } from '../../components/ImagePicker';
 import { Gallery } from '../../components/Gallery';
 import { Photo } from '../../components/Photo';
 import { MemoriesLeft } from '../../components/leftpages';
+import { useAuth } from '../../auth/AuthContext';
 import { SECTIONS } from '../../sections';
 import { SectionPage } from './SectionPage';
 
 const section = SECTIONS.find((s) => s.key === 'memories')!;
+const thisYear = new Date().getFullYear();
+
+type DateDraft = { year: number; month: number | null; day: number | null };
+const emptyDate = (): DateDraft => ({ year: thisYear, month: null, day: null });
 
 export function MemoriesPage() {
+  const { member } = useAuth();
+  const isAdmin = member?.role === 'Admin';
   const [items, setItems] = useState<Memory[]>([]);
-  const [year, setYear] = useState<number | null>(null);
   const [filter, setFilter] = useState<SectionFilter>({});
+  const [yearsVersion, setYearsVersion] = useState(0);
   const [open, setOpen] = useState<string | null>(null);
   const [games, setGames] = useState<Game[]>([]);
-  const [form, setForm] = useState({ year: new Date().getFullYear(), title: '', body: '' });
+  const [form, setForm] = useState({ ...emptyDate(), title: '', body: '' });
   const [images, setImages] = useState<string[]>([]);
   const [guess, setGuess] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [edit, setEdit] = useState({ ...emptyDate(), title: '', body: '' });
+  const [editImages, setEditImages] = useState<string[]>([]);
+  const [editCover, setEditCover] = useState<string | null>(null);
 
-  async function load(onlyYear: number | null = year, sectionFilter: SectionFilter = filter) {
+  async function load(sectionFilter: SectionFilter = filter) {
     try {
-      const [list, , openGames] = await Promise.all([
-        memories.list(onlyYear ?? undefined, sectionFilter), memories.years(), memories.games(),
+      const [list, openGames] = await Promise.all([
+        memories.list(sectionFilter), memories.games(),
       ]);
       setItems(list);
       setGames(openGames);
@@ -35,7 +47,7 @@ export function MemoriesPage() {
   }
 
   useEffect(() => {
-    void load(null, filter);
+    void load(filter);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filter]);
 
@@ -43,37 +55,144 @@ export function MemoriesPage() {
     event.preventDefault();
     if (!form.title.trim()) return;
     try {
-      await memories.create({ ...form, imageIds: images });
-      setForm({ year: new Date().getFullYear(), title: '', body: '' });
+      await memories.create({
+        year: form.year, month: form.month, day: form.day,
+        title: form.title, body: form.body, imageIds: images,
+      });
+      setForm({ ...emptyDate(), title: '', body: '' });
       setImages([]);
+      setYearsVersion((version) => version + 1);
       await load();
     } catch {
-      setError('الذكرى متسجلتش. السنة والاسم مطلوبين.');
+      setError('الذكرى متسجلتش. السنة والاسم مطلوبين، واليوم لازم يكون في الشهر ده.');
     }
   }
 
   const opened = items.find((m) => m.id === open) ?? null;
 
+  function startEdit(memory: Memory) {
+    setEdit({ year: memory.year, month: memory.month, day: memory.day, title: memory.title, body: memory.body });
+    setEditImages(memory.imageIds);
+    setEditCover(coverOf(memory));
+    setError(null);
+    setEditing(true);
+  }
+
+  function removeEditImage(imageId: string) {
+    const left = editImages.filter((id) => id !== imageId);
+    setEditImages(left);
+    // The cover is always one of the photos; when it goes, the first one left takes over.
+    if (editCover === imageId) setEditCover(left[0] ?? null);
+  }
+
+  async function saveEdit(event: React.FormEvent) {
+    event.preventDefault();
+    if (!opened || !edit.title.trim()) return;
+    setSaving(true);
+    setError(null);
+    try {
+      await memories.update(opened.id, {
+        year: edit.year,
+        month: edit.month,
+        day: edit.day,
+        title: edit.title.trim(),
+        body: edit.body,
+        imageIds: editImages,
+        coverImageId: editCover,
+      });
+      setEditing(false);
+      setYearsVersion((version) => version + 1);
+      await load();
+    } catch {
+      setError('التعديل مش راضي يتحفظ. جرّب تاني.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
   return (
     <SectionPage section={section} left={<MemoriesLeft />}>
       {opened ? (
         <div>
-          <button className="btn btn--ghost shelf__back" onClick={() => setOpen(null)}>→ رجوع لرفّ الذكريات</button>
-          <article className="card memo-page">
-            <div className="memo-page__head">
-              <span className="memo-page__year">{opened.year}</span>
-              <h2 className="memo-page__title">{opened.title}</h2>
-            </div>
-            <Gallery imageIds={opened.imageIds} />
-            {opened.body && <p className="memo-page__body">{opened.body}</p>}
-            <div className="tiny" style={{ marginTop: 8 }}>أضافها {opened.createdByName}</div>
-            <Engagement target="memory" id={opened.id} likes={opened.likes} comments={opened.comments}
-              likedByMe={opened.likedByMe} onChanged={() => void load(year, filter)} />
-          </article>
+          <div className="memo-bar">
+            <button className="btn btn--ghost" onClick={() => { setOpen(null); setEditing(false); }}>→ رجوع لرفّ الذكريات</button>
+            {(opened.mine || isAdmin) && !editing && (
+              <button className="btn btn--ghost" onClick={() => startEdit(opened)}>تعديل الذكرى</button>
+            )}
+          </div>
+
+          {editing ? (
+            <form className="card memo-page memo-edit" onSubmit={saveEdit}>
+              <div className="memo-page__head">
+                <input type="number" className="memo-edit__year" value={edit.year} aria-label="السنة"
+                  onChange={(e) => setEdit({ ...edit, year: Number(e.target.value) })} />
+                <select className="memo-edit__pick" value={edit.month ?? ''} aria-label="الشهر"
+                  onChange={(e) => setEdit({ ...edit, month: e.target.value ? Number(e.target.value) : null, day: null })}>
+                  <option value="">الشهر</option>
+                  {MONTHS.map((name, i) => <option key={name} value={i + 1}>{name}</option>)}
+                </select>
+                <select className="memo-edit__pick" value={edit.day ?? ''} aria-label="اليوم" disabled={!edit.month}
+                  onChange={(e) => setEdit({ ...edit, day: e.target.value ? Number(e.target.value) : null })}>
+                  <option value="">اليوم</option>
+                  {daysIn(edit.year, edit.month).map((d) => <option key={d} value={d}>{d}</option>)}
+                </select>
+                <input className="memo-edit__title" value={edit.title} placeholder="عنوان الذكرى" aria-label="العنوان"
+                  onChange={(e) => setEdit({ ...edit, title: e.target.value })} />
+              </div>
+              <div className="tiny" style={{ marginTop: 6 }}>
+                الشهر واليوم اختياريين: لو فاكر السنة بس، سيبهم فاضيين والذكرى هتفضل تحت السنة دي.
+              </div>
+
+              <textarea className="memo-edit__body" rows={3} value={edit.body} placeholder="اكتب اللي حصل…" aria-label="الحكاية"
+                onChange={(e) => setEdit({ ...edit, body: e.target.value })} />
+
+              <div className="memo-edit__label">
+                الصور — «الغلاف» هي اللي بتظهر على رفّ الذكريات من برّه
+              </div>
+              <div className="memo-edit__photos">
+                {editImages.map((id) => (
+                  <div key={id} className={`cover-pick${editCover === id ? ' is-cover' : ''}`}>
+                    <Photo imageId={id} size={96} />
+                    {editCover === id && <span className="cover-pick__badge">الغلاف</span>}
+                    <div className="cover-pick__row">
+                      <button type="button" className="cover-pick__btn" onClick={() => setEditCover(id)} disabled={editCover === id}>
+                        {editCover === id ? 'هي الغلاف' : 'خليها الغلاف'}
+                      </button>
+                      <button type="button" className="cover-pick__x" onClick={() => removeEditImage(id)} aria-label="شيل الصورة">×</button>
+                    </div>
+                  </div>
+                ))}
+                <ImagePicker value={[]} onChange={(ids) => setEditImages((current) => [...current, ...ids])}
+                  label="صور" multiple max={Math.max(1, 20 - editImages.length)} />
+              </div>
+              {editImages.length === 0 && <div className="tiny" style={{ marginTop: 6 }}>من غير صور، الغلاف هيفضل فاضي.</div>}
+
+              <div className="memo-edit__actions">
+                <button className="btn btn--gold" type="submit" disabled={saving || !edit.title.trim()}>
+                  {saving ? 'بيحفظ…' : 'احفظ التعديل'}
+                </button>
+                <button className="btn btn--ghost" type="button" onClick={() => setEditing(false)} disabled={saving}>
+                  إلغاء
+                </button>
+              </div>
+            </form>
+          ) : (
+            <article className="card memo-page">
+              <div className="memo-page__head">
+                <span className="memo-page__year">{dateLabel(opened)}</span>
+                <h2 className="memo-page__title">{opened.title}</h2>
+              </div>
+              <Gallery imageIds={opened.imageIds} />
+              {opened.body && <p className="memo-page__body">{opened.body}</p>}
+              <div className="tiny" style={{ marginTop: 8 }}>أضافها {opened.createdByName}</div>
+              <Engagement target="memory" id={opened.id} likes={opened.likes} comments={opened.comments}
+                likedByMe={opened.likedByMe} onChanged={() => void load()} />
+            </article>
+          )}
         </div>
       ) : (
         <div>
-          <Filters value={filter} onChange={(next) => { setFilter(next); setYear(next.year ?? null); }} />
+          <Filters section="memories" refreshKey={yearsVersion} value={filter} onChange={setFilter} />
 
           {error && <div className="form-error">{error}</div>}
 
@@ -82,10 +201,11 @@ export function MemoriesPage() {
               <button key={memory.id} className="memo-book" onClick={() => setOpen(memory.id)} title={memory.title}>
                 <span className="memo-book__stitch" aria-hidden="true" />
                 <span className="memo-book__cover">
-                  {memory.imageIds.length > 0 && <Photo imageId={memory.imageIds[0]} width="100%" height={92} />}
+                  {coverOf(memory) && <Photo imageId={coverOf(memory)} width="100%" height={92} />}
                   <span className="memo-book__year">{memory.year}</span>
                   <span className="memo-book__title">{memory.title}</span>
                   <span className="memo-book__meta">
+                    {memory.month ? `${shortDate(memory)} · ` : ''}
                     {memory.imageIds.length > 0 ? `${memory.imageIds.length} صور` : 'بدون صور'}
                     {memory.comments > 0 ? ` · ${memory.comments} تعليق` : ''}
                   </span>
@@ -99,7 +219,20 @@ export function MemoriesPage() {
             <div className="hand" style={{ fontSize: 20, marginBottom: 6 }}>اقفل ذكرى جديدة</div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <input type="number" value={form.year} onChange={(e) => setForm({ ...form, year: Number(e.target.value) })}
+                aria-label="السنة"
                 style={{ width: 100, height: 40, borderRadius: 8, border: '1px solid rgba(120,100,70,.3)', padding: '0 10px', background: 'rgba(255,255,255,.6)' }} />
+              <select value={form.month ?? ''} aria-label="الشهر"
+                onChange={(e) => setForm({ ...form, month: e.target.value ? Number(e.target.value) : null, day: null })}
+                style={{ height: 40, borderRadius: 8, border: '1px solid rgba(120,100,70,.3)', padding: '0 8px', background: 'rgba(255,255,255,.6)', fontFamily: 'inherit' }}>
+                <option value="">الشهر (اختياري)</option>
+                {MONTHS.map((name, i) => <option key={name} value={i + 1}>{name}</option>)}
+              </select>
+              <select value={form.day ?? ''} aria-label="اليوم" disabled={!form.month}
+                onChange={(e) => setForm({ ...form, day: e.target.value ? Number(e.target.value) : null })}
+                style={{ height: 40, borderRadius: 8, border: '1px solid rgba(120,100,70,.3)', padding: '0 8px', background: 'rgba(255,255,255,.6)', fontFamily: 'inherit' }}>
+                <option value="">اليوم (اختياري)</option>
+                {daysIn(form.year, form.month).map((d) => <option key={d} value={d}>{d}</option>)}
+              </select>
               <input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="عنوان الذكرى"
                 style={{ flex: 1, minWidth: 180, height: 40, borderRadius: 8, border: '1px solid rgba(120,100,70,.3)', padding: '0 10px', background: 'rgba(255,255,255,.6)' }} />
             </div>
@@ -142,4 +275,24 @@ export function MemoriesPage() {
       )}
     </SectionPage>
   );
+}
+
+/** The chosen cover, or the first photo when none was chosen (or the chosen one is gone). */
+function coverOf(memory: Memory): string | null {
+  if (memory.coverImageId && memory.imageIds.includes(memory.coverImageId)) return memory.coverImageId;
+  return memory.imageIds[0] ?? null;
+}
+
+/** A memory knows its year, and sometimes the month and the day with it. */
+function dateLabel(memory: Memory): string {
+  if (!memory.month) return String(memory.year);
+  const month = MONTHS[memory.month - 1] ?? '';
+  return memory.day ? `${memory.day} ${month} ${memory.year}` : `${month} ${memory.year}`;
+}
+
+/** The same date without the year, for the shelf where the year has its own line. */
+function shortDate(memory: Memory): string {
+  if (!memory.month) return '';
+  const month = MONTHS[memory.month - 1] ?? '';
+  return memory.day ? `${memory.day} ${month}` : month;
 }

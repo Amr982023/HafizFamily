@@ -16,6 +16,7 @@ export function CalendarPage() {
   const [form, setForm] = useState({ title: '', startsAt: '', place: '' });
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<SectionFilter>({});
+  const [yearsVersion, setYearsVersion] = useState(0);
 
   async function load() {
     try {
@@ -38,6 +39,7 @@ export function CalendarPage() {
     try {
       await calendar.create({ title: form.title, startsAt: new Date(form.startsAt).toISOString(), place: form.place || undefined, kind: 'Gathering' });
       setForm({ title: '', startsAt: '', place: '' });
+      setYearsVersion((version) => version + 1);
       await load();
     } catch {
       setError('المناسبة متسجلتش.');
@@ -53,7 +55,8 @@ export function CalendarPage() {
   return (
     <SectionPage
       section={section}
-      filters={<Filters value={filter} onChange={setFilter} />}
+      filters={<Filters section="calendar" refreshKey={yearsVersion} value={filter}
+        onChange={(next) => { setFilter(next); if (next.year) setYear(next.year); if (next.month) setMonth(next.month); }} />}
       left={
         <div>
           <div className="hand" style={{ fontSize: 24 }}>اللي جاي</div>

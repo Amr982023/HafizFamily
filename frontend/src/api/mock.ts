@@ -24,6 +24,21 @@ const people = [
   { id: 'p14', fullName: 'أحمد سيد', memberId: null, parentPersonId: 'p8', birthYear: 2018, deathYear: null, relation: 'حفيد الحفيد', city: 'الإسكندرية', note: null, photoImageId: null, gender: 'Male', spouseName: null },
 ];
 
+type DemoMemory = {
+  id: string; year: number; month: number | null; day: number | null; title: string; body: string; createdByName: string;
+  imageIds: string[]; createdAt: string; likes: number; likedByMe: boolean; comments: number;
+  mine: boolean; coverImageId: string | null;
+};
+
+/** The demo shelf. Mutable, so the edit screen has something real to save into. */
+const memoryRows: DemoMemory[] = [
+  { id: 'mm1', year: 1987, month: 4, day: 12, title: 'أول لمّة في بيت الجد', body: 'الصورة دي كانت في درج المطبخ عند عمتي ٣٠ سنة.', createdByName: 'محمود عبد الحفيظ', imageIds: ['img-a', 'img-b', 'img-c'], createdAt: now, likes: 7, likedByMe: false, comments: 2, mine: false, coverImageId: 'img-b' },
+  { id: 'mm2', year: 2026, month: null, day: null, title: 'لمّة رمضان', body: '', createdByName: 'أمين العيلة', imageIds: [], createdAt: now, likes: 0, likedByMe: false, comments: 0, mine: true, coverImageId: null },
+  { id: 'mm3', year: 2004, month: 1, day: null, title: 'عيد في البلد', body: '', createdByName: 'سعاد عبد الحفيظ', imageIds: ['img-b'], createdAt: now, likes: 4, likedByMe: true, comments: 1, mine: false, coverImageId: 'img-b' },
+  { id: 'mm4', year: 1998, month: 6, day: 29, title: 'يوم ما اتولدت', body: '', createdByName: 'محمود عبد الحفيظ', imageIds: ['img-c', 'img-a'], createdAt: now, likes: 9, likedByMe: false, comments: 3, mine: false, coverImageId: 'img-c' },
+  { id: 'mm5', year: 2019, month: 8, day: null, title: 'فرح مريم', body: '', createdByName: 'كريم', imageIds: ['img-a'], createdAt: now, likes: 5, likedByMe: false, comments: 0, mine: true, coverImageId: 'img-a' },
+];
+
 const routes: Array<[RegExp, unknown]> = [
   [/\/api\/notifications/, {
     unread: 3,
@@ -60,11 +75,11 @@ const routes: Array<[RegExp, unknown]> = [
     { id: 's1', weekKey: '2026-W52', title: 'حكاية بيت الجد', speakerName: 'سعاد عبد الحفيظ', audioId: '', durationSeconds: 420 },
   ]],
   [/\/api\/memories/, [
-    { id: 'mm1', year: 1987, title: 'أول لمّة في بيت الجد', body: 'الصورة دي كانت في درج المطبخ عند عمتي ٣٠ سنة.', createdByName: 'محمود عبد الحفيظ', imageIds: ['img-a', 'img-b', 'img-c'], createdAt: now, likes: 7, likedByMe: false, comments: 2 },
-    { id: 'mm2', year: 2026, title: 'لمّة رمضان', body: '', createdByName: 'هدى', imageIds: [], createdAt: now, likes: 0, likedByMe: false, comments: 0 },
-    { id: 'mm3', year: 2004, title: 'عيد في البلد', body: '', createdByName: 'سعاد عبد الحفيظ', imageIds: ['img-b'], createdAt: now, likes: 4, likedByMe: true, comments: 1 },
-    { id: 'mm4', year: 1998, title: 'يوم ما اتولدت', body: '', createdByName: 'محمود عبد الحفيظ', imageIds: ['img-c', 'img-a'], createdAt: now, likes: 9, likedByMe: false, comments: 3 },
-    { id: 'mm5', year: 2019, title: 'فرح مريم', body: '', createdByName: 'كريم', imageIds: ['img-a'], createdAt: now, likes: 5, likedByMe: false, comments: 0 },
+    { id: 'mm1', year: 1987, month: 4, day: 12, title: 'أول لمّة في بيت الجد', body: 'الصورة دي كانت في درج المطبخ عند عمتي ٣٠ سنة.', createdByName: 'محمود عبد الحفيظ', imageIds: ['img-a', 'img-b', 'img-c'], createdAt: now, likes: 7, likedByMe: false, comments: 2 },
+    { id: 'mm2', year: 2026, month: null, day: null, title: 'لمّة رمضان', body: '', createdByName: 'هدى', imageIds: [], createdAt: now, likes: 0, likedByMe: false, comments: 0 },
+    { id: 'mm3', year: 2004, month: 1, day: null, title: 'عيد في البلد', body: '', createdByName: 'سعاد عبد الحفيظ', imageIds: ['img-b'], createdAt: now, likes: 4, likedByMe: true, comments: 1 },
+    { id: 'mm4', year: 1998, month: 6, day: 29, title: 'يوم ما اتولدت', body: '', createdByName: 'محمود عبد الحفيظ', imageIds: ['img-c', 'img-a'], createdAt: now, likes: 9, likedByMe: false, comments: 3 },
+    { id: 'mm5', year: 2019, month: 8, day: null, title: 'فرح مريم', body: '', createdByName: 'كريم', imageIds: ['img-a'], createdAt: now, likes: 5, likedByMe: false, comments: 0 },
   ]],
   [/\/api\/chat/, [
     { id: 'c1', authorId: 'm1', authorName: 'محمود عبد الحفيظ', body: 'العزومة الجمعة بعد المغرب. اللي جاي يقول عشان نعرف العدد.', createdAt: now, replyToId: null, replyPreview: null, reactions: ['👍', '❤️'], deleted: false, deletedByAdmin: false, canDelete: false, deleteDeadline: null },
@@ -100,6 +115,75 @@ export function installMockApi() {
   window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
     if (!url.includes('/api/')) return original(input, init);
+
+    // An upload in the demo just gets an id back; the bytes never leave the page.
+    if (/\/api\/images$/.test(url) && (init?.method ?? 'GET').toUpperCase() === 'POST') {
+      return json({ id: `img-upload-${Date.now()}`, width: 1600, height: 1200 });
+    }
+
+    // Editing a memory in the demo: the shelf really changes, so the screen can be judged.
+    const memoryEdit = url.match(/\/api\/memories\/([0-9a-z-]+)$/);
+    if (memoryEdit && (init?.method ?? 'GET').toUpperCase() === 'PUT') {
+      const body = JSON.parse(String(init?.body ?? '{}')) as {
+        year?: number; month?: number | null; day?: number | null; title?: string; body?: string;
+        imageIds?: string[]; coverImageId?: string | null;
+      };
+      const row = memoryRows.find((memory) => memory.id === memoryEdit[1]);
+      if (!row) return new Response(JSON.stringify({ title: 'memory.not_found' }), { status: 404, headers: { 'Content-Type': 'application/json' } });
+
+      if (typeof body.year === 'number') row.year = body.year;
+      if (body.month !== undefined) row.month = body.month ?? null;
+      if (body.day !== undefined) row.day = body.day ?? null;
+      if (typeof body.title === 'string') row.title = body.title;
+      if (typeof body.body === 'string') row.body = body.body;
+      if (Array.isArray(body.imageIds)) row.imageIds = body.imageIds;
+      row.coverImageId = body.coverImageId && row.imageIds.includes(body.coverImageId)
+        ? body.coverImageId
+        : (row.imageIds[0] ?? null);
+      return json(true);
+    }
+
+    // The years a section really holds here. The demo's posts, dishes and its one event are
+    // all dated today, so those sections hold this year alone.
+    const sectionYears = url.match(/\/api\/sections\/([a-z]+)\/years$/);
+    if (sectionYears) {
+      const today = new Date(now).getFullYear();
+      const rows: number[] = {
+        memories: memoryRows.map((memory) => memory.year),
+        feed: [today],
+        kitchen: [today],
+        calendar: [today],
+      }[sectionYears[1]] ?? [];
+      return json({ years: Array.from(new Set(rows)).sort((a, b) => b - a) });
+    }
+
+    // The shelf obeys the same date rules as the real one: a memory that only knows its year
+    // stays under that year and never shows up under a month or a day.
+    if (/\/api\/memories(\?|$)/.test(url) && (init?.method ?? 'GET').toUpperCase() === 'GET') {
+      const params = new URL(url, window.location.origin).searchParams;
+      const pick = (name: string) => (params.get(name) ? Number(params.get(name)) : null);
+      const [year, month, day] = [pick('year'), pick('month'), pick('day')];
+      return json(memoryRows
+        .filter((memory) => year === null || memory.year === year)
+        .filter((memory) => month === null || memory.month === month)
+        .filter((memory) => day === null || memory.day === day));
+    }
+
+    // A new memory in the demo really lands on the shelf, so an old year can be judged too.
+    if (/\/api\/memories$/.test(url) && (init?.method ?? 'GET').toUpperCase() === 'POST') {
+      const body = JSON.parse(String(init?.body ?? '{}')) as {
+        year?: number; month?: number | null; day?: number | null; title?: string; body?: string; imageIds?: string[];
+      };
+      const id = `mm-new-${Date.now()}`;
+      memoryRows.unshift({
+        id, year: Number(body.year), month: body.month ?? null, day: body.day ?? null,
+        title: body.title ?? '', body: body.body ?? '', createdByName: 'أمين العيلة',
+        imageIds: body.imageIds ?? [], createdAt: new Date().toISOString(),
+        likes: 0, likedByMe: false, comments: 0, mine: true,
+        coverImageId: (body.imageIds ?? [])[0] ?? null,
+      });
+      return json(id);
+    }
 
     // Faces for the demo tree, painted instead of fetched from an image store.
     const image = url.match(/\/api\/images\/([^?]+)/);

@@ -85,7 +85,7 @@ export function KitchenPage() {
         </div>
       </form>
 
-      <Filters value={filter} onChange={setFilter} />
+      <Filters section="kitchen" value={filter} onChange={setFilter} />
 
       {error && <div className="form-error">{error}</div>}
 

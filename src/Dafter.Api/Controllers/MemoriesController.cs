@@ -6,10 +6,12 @@ namespace Dafter.Api.Controllers;
 
 [Route("api/memories")]
 [Authorize]
-public sealed class MemoriesController(MemoryReader reader, CreateMemoryHandler create, GuessGameHandler games, AddVoiceStoryHandler stories) : ApiControllerBase
+public sealed class MemoriesController(MemoryReader reader, CreateMemoryHandler create, EditMemoryHandler edit,
+    GuessGameHandler games, AddVoiceStoryHandler stories) : ApiControllerBase
 {
     [HttpGet]
-    public async Task<IActionResult> List([FromQuery] int? year, CancellationToken ct) => Ok(await reader.ListAsync(MemberId, year, ct));
+    public async Task<IActionResult> List([FromQuery] int? year, [FromQuery] int? month, [FromQuery] int? day, CancellationToken ct) =>
+        Ok(await reader.ListAsync(MemberId, year, month, day, ct));
 
     [HttpGet("archive")]
     public async Task<IActionResult> Archive(CancellationToken ct) => Ok(await reader.ArchiveAsync(ct));
@@ -19,7 +21,12 @@ public sealed class MemoriesController(MemoryReader reader, CreateMemoryHandler 
 
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] MemoryRequest request, CancellationToken ct) =>
-        CreatedFrom(await create.HandleAsync(MemberId, request.Year, request.Title, request.Body, request.ImageIds, ct), "/api/memories");
+        CreatedFrom(await create.HandleAsync(MemberId, request.Year, request.Month, request.Day, request.Title, request.Body, request.ImageIds, ct), "/api/memories");
+
+    /// <summary>The writer of the memory, or the admin. The photo set sent replaces the old one.</summary>
+    [HttpPut("{id:guid}")]
+    public async Task<IActionResult> Edit(Guid id, [FromBody] MemoryRequest request, CancellationToken ct) =>
+        FromResult(await edit.HandleAsync(MemberId, IsAdmin, id, request.Year, request.Month, request.Day, request.Title, request.Body, request.ImageIds, request.CoverImageId, ct));
 
     [HttpGet("games")]
     public async Task<IActionResult> Games(CancellationToken ct) => Ok(await reader.GamesAsync(MemberId, ct));
@@ -44,7 +51,8 @@ public sealed class MemoriesController(MemoryReader reader, CreateMemoryHandler 
         CreatedFrom(await stories.HandleAsync(MemberId, request.WeekKey, request.Title, request.AudioId, request.DurationSeconds, ct), "/api/memories/stories");
 }
 
-public sealed record MemoryRequest(int Year, string Title, string Body, IReadOnlyList<Guid>? ImageIds);
+public sealed record MemoryRequest(int Year, int? Month, int? Day, string Title, string Body,
+    IReadOnlyList<Guid>? ImageIds, Guid? CoverImageId = null);
 public sealed record GameRequest(Guid ImageId, string? Hint);
 public sealed record GuessRequest(string Text);
 public sealed record StoryRequest(string WeekKey, string Title, Guid AudioId, int DurationSeconds);

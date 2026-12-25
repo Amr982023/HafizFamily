@@ -107,7 +107,7 @@ public sealed class SectionHandlersTests
     public async Task A_memory_with_an_impossible_year_is_refused()
     {
         var (db, clock, member) = NewContext();
-        var result = await new CreateMemoryHandler(db, clock).HandleAsync(member.Id, 1800, "حاجة", "", null, default);
+        var result = await new CreateMemoryHandler(db, clock).HandleAsync(member.Id, 1800, null, null, "حاجة", "", null, default);
         Assert.False(result.IsSuccess);
         Assert.Equal("memory.bad_year", result.Error!.Code);
     }
@@ -284,7 +284,7 @@ public sealed class MemoryPhotoOrderTests
 
         var ids = new[] { Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid() };
         var memoryId = (await new CreateMemoryHandler(db, clock)
-            .HandleAsync(author.Id, 1987, "أول لمّة", "", ids, default)).Value;
+            .HandleAsync(author.Id, 1987, null, null, "أول لمّة", "", ids, default)).Value;
 
         var stored = await db.MemoryImages.Where(i => i.MemoryId == memoryId)
             .OrderBy(i => i.Position).Select(i => i.ImageId).ToListAsync();

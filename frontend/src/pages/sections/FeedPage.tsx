@@ -75,7 +75,7 @@ export function FeedPage() {
         </div>
       </form>
 
-      <Filters value={filter} onChange={setFilter} />
+      <Filters section="feed" value={filter} onChange={setFilter} />
 
       {error && <div className="form-error">{error}</div>}
 

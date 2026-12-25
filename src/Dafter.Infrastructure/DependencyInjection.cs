@@ -66,8 +66,11 @@ public static class DependencyInjection
         services.AddScoped<Dafter.Application.Kitchen.AddDishHandler>();
         services.AddScoped<Dafter.Application.Kitchen.VoteDishHandler>();
 
+        services.AddScoped<Dafter.Application.Sections.SectionYearsReader>();
+
         services.AddScoped<Dafter.Application.Memories.MemoryReader>();
         services.AddScoped<Dafter.Application.Memories.CreateMemoryHandler>();
+        services.AddScoped<Dafter.Application.Memories.EditMemoryHandler>();
         services.AddScoped<Dafter.Application.Memories.GuessGameHandler>();
         services.AddScoped<Dafter.Application.Memories.AddVoiceStoryHandler>();
 

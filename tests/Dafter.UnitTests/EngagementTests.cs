@@ -67,7 +67,7 @@ public sealed class EngagementTests
     public async Task Memories_and_dishes_carry_their_own_like_and_comment_counts()
     {
         var (db, clock, amr, salma) = NewContext();
-        var memory = await new CreateMemoryHandler(db, clock).HandleAsync(amr.Id, 1998, "أول صورة", "كلام", new List<Guid> { Guid.NewGuid() }, default);
+        var memory = await new CreateMemoryHandler(db, clock).HandleAsync(amr.Id, 1998, null, null, "أول صورة", "كلام", new List<Guid> { Guid.NewGuid() }, default);
         var handler = new EngagementHandler(db, clock);
         await handler.AddCommentAsync(EngagementTarget.Memory, memory.Value, salma.Id, "الله", default);
         await handler.ToggleReactionAsync(EngagementTarget.Memory, memory.Value, salma.Id, "like", default);

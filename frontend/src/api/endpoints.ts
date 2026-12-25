@@ -25,8 +25,9 @@ export interface Dish {
   likes: number; likedByMe: boolean; comments: number;
 }
 export interface Memory {
-  id: string; year: number; title: string; body: string; createdByName: string;
+  id: string; year: number; month: number | null; day: number | null; title: string; body: string; createdByName: string;
   imageIds: string[]; createdAt: string; likes: number; likedByMe: boolean; comments: number;
+  mine: boolean; coverImageId: string | null;
 }
 export interface Game {
   id: string; imageId: string; hint: string | null; guessCount: number;
@@ -117,17 +118,25 @@ export const dishes = {
   vote: (id: string) => request<number>(`/api/dishes/${id}/vote`, { method: 'POST' }),
 };
 
+/** The years a section really holds, newest first: the shared filter row offers only these. */
+export const sections = {
+  years: (section: string) =>
+    request<{ years: number[] }>(`/api/sections/${section}/years`).then((body) => body.years ?? []),
+};
+
 export const memories = {
-  list: (year?: number, f: SectionFilter = {}) =>
-    request<Memory[]>(`/api/memories?${year ? `year=${year}&` : ''}${filterQuery(f).replace(/^&/, '')}`),
+  list: (f: SectionFilter = {}) => request<Memory[]>(`/api/memories?x=1${filterQuery(f)}`),
   comments: (id: string) => request<CommentRow[]>(`/api/memories/${id}/comments`),
   addComment: (id: string, body: string) => request<string>(`/api/memories/${id}/comments`, { method: 'POST', body: JSON.stringify({ body }) }),
   reactors: (id: string) => request<ReactorRow[]>(`/api/memories/${id}/reactions`),
   like: (id: string) => request<boolean>(`/api/memories/${id}/like`, { method: 'POST' }),
   years: () => request<number[]>('/api/memories/years'),
   archive: () => request<YearCountRow[]>('/api/memories/archive'),
-  create: (payload: { year: number; title: string; body: string; imageIds: string[] }) =>
+  create: (payload: { year: number; month?: number | null; day?: number | null; title: string; body: string; imageIds: string[] }) =>
     request<string>('/api/memories', { method: 'POST', body: JSON.stringify(payload) }),
+  /** The writer of the memory, or the admin. The photo set sent replaces the old one. */
+  update: (id: string, payload: { year: number; month?: number | null; day?: number | null; title: string; body: string; imageIds: string[]; coverImageId?: string | null }) =>
+    request<boolean>(`/api/memories/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
   games: () => request<Game[]>('/api/memories/games'),
   openGame: (imageId: string, hint?: string) =>
     request<string>('/api/memories/games', { method: 'POST', body: JSON.stringify({ imageId, hint }) }),
