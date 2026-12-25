@@ -143,6 +143,18 @@ export function installMockApi() {
       return json(true);
     }
 
+    // The shelf's own archive: how many memories and photos sit under each year.
+    if (/\/api\/memories\/archive$/.test(url)) {
+      const byYear = new Map<number, { year: number; count: number; photos: number }>();
+      for (const memory of memoryRows) {
+        const row = byYear.get(memory.year) ?? { year: memory.year, count: 0, photos: 0 };
+        row.count += 1;
+        row.photos += memory.imageIds.length;
+        byYear.set(memory.year, row);
+      }
+      return json([...byYear.values()].sort((a, b) => b.year - a.year));
+    }
+
     // The years a section really holds here. The demo's posts, dishes and its one event are
     // all dated today, so those sections hold this year alone.
     const sectionYears = url.match(/\/api\/sections\/([a-z]+)\/years$/);

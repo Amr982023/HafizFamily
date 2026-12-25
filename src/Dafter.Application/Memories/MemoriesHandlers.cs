@@ -40,12 +40,30 @@ public sealed class MemoryReader(IAppDbContext db)
 
     public sealed record YearCount(int Year, int Count, int Photos);
 
-    public async Task<IReadOnlyList<YearCount>> ArchiveAsync(CancellationToken ct) =>
-        await db.Memories.Where(m => m.DeletedAt == null)
+    /// <summary>The shelf's years, with how many memories and photos each one holds. Two plain
+    /// queries joined in memory, because a count nested inside a group is a shape that can fail
+    /// to translate and leave the whole archive empty.</summary>
+    public async Task<IReadOnlyList<YearCount>> ArchiveAsync(CancellationToken ct)
+    {
+        var counts = await db.Memories.Where(m => m.DeletedAt == null)
             .GroupBy(m => m.Year)
-            .Select(g => new YearCount(g.Key, g.Count(), db.MemoryImages.Count(i => g.Select(x => x.Id).Contains(i.MemoryId))))
-            .OrderByDescending(x => x.Year)
+            .Select(g => new { Year = g.Key, Count = g.Count() })
             .ToListAsync(ct);
+
+        var photoCounts = await (from image in db.MemoryImages
+                                 join memory in db.Memories on image.MemoryId equals memory.Id
+                                 where memory.DeletedAt == null
+                                 group image by memory.Year
+                                 into byYear
+                                 select new { Year = byYear.Key, Photos = byYear.Count() })
+            .ToListAsync(ct);
+
+        var photos = photoCounts.ToDictionary(x => x.Year, x => x.Photos);
+        return counts
+            .OrderByDescending(x => x.Year)
+            .Select(x => new YearCount(x.Year, x.Count, photos.TryGetValue(x.Year, out var inYear) ? inYear : 0))
+            .ToList();
+    }
 
     public async Task<IReadOnlyList<int>> YearsAsync(CancellationToken ct) =>
         await db.Memories.Where(m => m.DeletedAt == null).Select(m => m.Year).Distinct().OrderByDescending(y => y).ToListAsync(ct);

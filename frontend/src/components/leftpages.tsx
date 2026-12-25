@@ -1,7 +1,21 @@
 import { useEffect, useState } from 'react';
-import { admin, book, calendar, chat, directory, dishes, market, memories, type BookSummaryRow, type Birthday, type CalEvent, type MarketRow, type YearCountRow, type WeekWinnerRow } from '../api/endpoints';
+import { admin, book, calendar, chat, directory, dishes, market, memories, type BookSummaryRow, type Birthday, type CalEvent, type MarketRow, type Story, type YearCountRow, type WeekWinnerRow } from '../api/endpoints';
 import { useAuth } from '../auth/AuthContext';
 import { Photo } from './Photo';
+
+/** Arabic counts read wrong past two, so the archive says it in words. */
+export function photosLabel(count: number): string {
+  if (count === 0) return 'بدون صور';
+  if (count === 1) return 'صورة واحدة';
+  if (count === 2) return 'صورتين';
+  return `${count} صور`;
+}
+
+export function memoriesLabel(count: number): string {
+  if (count === 1) return 'ذكرى واحدة';
+  if (count === 2) return 'ذكرتين';
+  return `${count} ذكريات`;
+}
 
 function useLoad<T>(loader: () => Promise<T>, fallback: T) {
   const [value, setValue] = useState<T>(fallback);
@@ -82,18 +96,43 @@ export function KitchenLeft() {
   );
 }
 
-/** ذكريات: the year archive and the voice stories. */
-export function MemoriesLeft() {
-  const archive = useLoad(() => memories.archive(), [] as YearCountRow[]);
-  const stories = useLoad(() => memories.stories(), []);
+/** ذكريات: the year archive and the voice stories.
+ *
+ * The archive reloads on `refreshKey`, the same counter the year chips above it use, so a memory
+ * saved for an old year shows up in both places at once and the two can never drift apart. A
+ * failed call says so instead of claiming there is nothing there.
+ */
+export function MemoriesLeft({ refreshKey = 0 }: { refreshKey?: number }) {
+  const [archive, setArchive] = useState<YearCountRow[]>([]);
+  const [stories, setStories] = useState<Story[]>([]);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    memories.archive()
+      .then((rows) => { if (alive) { setArchive(rows ?? []); setFailed(false); } })
+      .catch(() => { if (alive) setFailed(true); });
+    return () => { alive = false; };
+  }, [refreshKey]);
+
+  useEffect(() => {
+    let alive = true;
+    memories.stories()
+      .then((rows) => { if (alive) setStories(rows ?? []); })
+      .catch(() => undefined);
+    return () => { alive = false; };
+  }, [refreshKey]);
+
   return (
     <div>
       <Heading note="كل سنة وكام ذكرى">أرشيف السنين</Heading>
-      {archive.length === 0 && <div className="small">لسه مفيش سنين مسجلة.</div>}
+      {failed
+        ? <div className="small">أرشيف السنين مش راضي يفتح دلوقتي.</div>
+        : archive.length === 0 && <div className="small">لسه مفيش سنين مسجلة.</div>}
       {archive.map((year) => (
         <div key={year.year} className="row">
-          <div className="grow"><div className="t1" style={{ fontSize: 15 }}>{year.year}</div><div className="t2">{year.photos} صورة</div></div>
-          <span className="chip">{year.count} ذكرى</span>
+          <div className="grow"><div className="t1" style={{ fontSize: 15 }}>{year.year}</div><div className="t2">{photosLabel(year.photos)}</div></div>
+          <span className="chip">{memoriesLabel(year.count)}</span>
         </div>
       ))}
       <Heading note="تسجيل واحد كل أسبوع">حكاية الأسبوع</Heading>

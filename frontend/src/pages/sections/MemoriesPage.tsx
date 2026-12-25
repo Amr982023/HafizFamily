@@ -5,7 +5,7 @@ import { Engagement } from '../../components/Engagement';
 import { ImagePicker } from '../../components/ImagePicker';
 import { Gallery } from '../../components/Gallery';
 import { Photo } from '../../components/Photo';
-import { MemoriesLeft } from '../../components/leftpages';
+import { MemoriesLeft, photosLabel } from '../../components/leftpages';
 import { useAuth } from '../../auth/AuthContext';
 import { SECTIONS } from '../../sections';
 import { SectionPage } from './SectionPage';
@@ -111,7 +111,7 @@ export function MemoriesPage() {
   }
 
   return (
-    <SectionPage section={section} left={<MemoriesLeft />}>
+    <SectionPage section={section} left={<MemoriesLeft refreshKey={yearsVersion} />}>
       {opened ? (
         <div>
           <div className="memo-bar">
@@ -206,7 +206,7 @@ export function MemoriesPage() {
                   <span className="memo-book__title">{memory.title}</span>
                   <span className="memo-book__meta">
                     {memory.month ? `${shortDate(memory)} · ` : ''}
-                    {memory.imageIds.length > 0 ? `${memory.imageIds.length} صور` : 'بدون صور'}
+                    {photosLabel(memory.imageIds.length)}
                     {memory.comments > 0 ? ` · ${memory.comments} تعليق` : ''}
                   </span>
                 </span>
