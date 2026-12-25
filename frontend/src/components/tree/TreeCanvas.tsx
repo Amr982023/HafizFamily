@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Person } from '../../api/endpoints';
 import { useImageUrl } from '../../hooks/useImage';
 import { NODE_H, NODE_W, initialsOf, type TreeEdge, type TreeLayout } from './layout';
+import { spouseLine } from './words';
 
 const MIN_ZOOM = 0.3;
 const MAX_ZOOM = 2.4;
@@ -240,7 +241,7 @@ export function TreeCanvas({ layout, selectedId, onSelect }: TreeCanvasProps) {
             <Face person={node.person} />
             <span className="tree__name">{node.person.fullName}</span>
             <span className="tree__rel">{relationLine(node.person)}</span>
-            <span className="tree__spouse">{node.person.spouseName ? `مع ${node.person.spouseName}` : ''}</span>
+            <span className="tree__spouse">{spouseLine(node.person)}</span>
           </button>
         ))}
       </div>

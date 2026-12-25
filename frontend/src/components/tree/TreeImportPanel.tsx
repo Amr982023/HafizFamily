@@ -3,9 +3,9 @@ import { importTree, type TreeImportPerson, type TreeImportProblem, type TreeImp
 
 const SAMPLE = `{
   "people": [
-    { "key": "grandfather", "fullName": "الحاج عبد الحفيظ", "relation": "الجد", "spouseName": "ست زينب", "birthYear": 1928, "deathYear": 2017 },
-    { "key": "mahmoud", "fullName": "محمود عبد الحفيظ", "parentKey": "grandfather", "relation": "الابن الكبير", "spouseName": "نوال", "birthYear": 1952 },
-    { "key": "karim", "fullName": "كريم محمود", "parentKey": "mahmoud", "relation": "حفيد", "birthYear": 1994 }
+    { "key": "grandfather", "fullName": "الحاج عبد الحفيظ", "relation": "الجد", "gender": "male", "spouseName": "ست زينب", "birthYear": 1928, "deathYear": 2017 },
+    { "key": "mahmoud", "fullName": "محمود عبد الحفيظ", "parentKey": "grandfather", "relation": "الابن الكبير", "gender": "male", "spouseName": "نوال", "birthYear": 1952 },
+    { "key": "karim", "fullName": "كريم محمود", "parentKey": "mahmoud", "relation": "حفيد", "gender": "male", "birthYear": 1994 }
   ]
 }`;
 

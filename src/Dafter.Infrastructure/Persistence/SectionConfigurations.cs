@@ -140,6 +140,7 @@ public sealed partial class AppDbContext
             e.Property(x => x.FullName).HasMaxLength(200).IsRequired();
             e.Property(x => x.Relation).HasMaxLength(80);
             e.Property(x => x.SpouseName).HasMaxLength(200);
+            e.Property(x => x.Gender).HasConversion<string>().HasMaxLength(8);
             e.Property(x => x.City).HasMaxLength(120);
             e.Property(x => x.Note).HasMaxLength(1000);
             e.HasIndex(x => x.ParentPersonId);

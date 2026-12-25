@@ -1,4 +1,5 @@
 using Dafter.Application.Tree;
+using Dafter.Domain.Tree;
 using Dafter.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -19,7 +20,7 @@ public sealed class TreeImportTests
         var outcome = await handler.HandleAsync(new TreeImportRequest(
         [
             new TreeImportPerson(Key: "karim", FullName: "كريم محمود", ParentKey: "mahmoud", Relation: "حفيد", BirthYear: 1994),
-            new TreeImportPerson(Key: "grandfather", FullName: "الحاج عبد الحفيظ", Relation: "الجد", SpouseName: "ست زينب", BirthYear: 1928, DeathYear: 2017),
+            new TreeImportPerson(Key: "grandfather", FullName: "الحاج عبد الحفيظ", Relation: "الجد", Gender: "male", SpouseName: "ست زينب", BirthYear: 1928, DeathYear: 2017),
             new TreeImportPerson(Key: "mahmoud", FullName: "محمود عبد الحفيظ", ParentKey: "grandfather", Relation: "الابن الكبير", BirthYear: 1952),
             new TreeImportPerson(Key: "huda", FullName: "هدى محمود", ParentKey: "mahmoud", Relation: "حفيدة", BirthYear: 1985),
         ]), default);
@@ -40,6 +41,7 @@ public sealed class TreeImportTests
         Assert.Equal(mahmoud.Id, karim.ParentPersonId);
         Assert.Equal(2017, grandfather.DeathYear);
         Assert.Equal("ست زينب", grandfather.SpouseName);
+        Assert.Equal(PersonGender.Male, grandfather.Gender);
     }
 
     [Fact]
@@ -147,5 +149,29 @@ public sealed class TreeImportTests
         Assert.Equal(beforeSpouse, after.SpouseName);
         Assert.Equal("نوال", after.SpouseName);
         Assert.Equal("الابن الكبير", after.Relation);
+    }
+
+    [Fact]
+    public async Task Gender_is_read_from_the_word_and_an_unknown_one_is_refused()
+    {
+        var db = NewDb();
+        var handler = new TreeImportHandler(db);
+
+        var bad = await handler.HandleAsync(new TreeImportRequest(
+            [new TreeImportPerson(FullName: "سعاد", Gender: "femaleish")]), default);
+        Assert.Null(bad.Result);
+        Assert.Contains(bad.Problems, p => p.Code == "gender_invalid" && p.Path == "people[0].gender");
+        Assert.Empty(await db.People.ToListAsync());
+
+        // The dictation may come in Arabic; both spellings land on the same two values.
+        var ok = await handler.HandleAsync(new TreeImportRequest(
+        [
+            new TreeImportPerson(FullName: "سعاد", Gender: "أنثى"),
+            new TreeImportPerson(FullName: "محمود", Gender: "male"),
+        ]), default);
+
+        Assert.Empty(ok.Problems);
+        Assert.Equal(PersonGender.Female, (await db.People.SingleAsync(p => p.FullName == "سعاد")).Gender);
+        Assert.Equal(PersonGender.Male, (await db.People.SingleAsync(p => p.FullName == "محمود")).Gender);
     }
 }

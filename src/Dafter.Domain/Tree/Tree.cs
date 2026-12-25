@@ -1,5 +1,9 @@
 namespace Dafter.Domain.Tree;
 
+/// <summary>Which of the two the person is. Only the wording around them depends on it:
+/// «زوجته» or «زوجها». Unknown is a real answer, and then the spouse is named without it.</summary>
+public enum PersonGender { Male = 0, Female = 1 }
+
 /// <summary>A person in the tree. A member may be linked to a person; the tree also holds
 /// people who are not on the site (grandparents, children, in-laws).</summary>
 public sealed class Person
@@ -31,13 +35,15 @@ public sealed class Person
     /// not get a node of their own: the name lives on the person they married.</summary>
     public string? SpouseName { get; private set; }
 
+    public PersonGender? Gender { get; private set; }
+
     /// <summary>The person's face in the tree. Empty means the tree draws their initials instead.</summary>
     public Guid? PhotoImageId { get; private set; }
 
     public DateTimeOffset CreatedAt { get; private set; }
 
     public void Update(string? relation, string? city, string? note, int? deathYear,
-        Guid? photoImageId = null, string? spouseName = null)
+        Guid? photoImageId = null, string? spouseName = null, PersonGender? gender = null)
     {
         Relation = relation;
         City = city;
@@ -45,11 +51,13 @@ public sealed class Person
         DeathYear = deathYear;
         PhotoImageId = photoImageId;
         SpouseName = spouseName;
+        Gender = gender;
     }
 
     /// <summary>Corrects every field at once, the name and the parent included. Used by the bulk import.</summary>
     public void Edit(string fullName, Guid? parentPersonId, int? birthYear, int? deathYear,
-        string? relation, string? spouseName, string? city, string? note, Guid? photoImageId, Guid? memberId)
+        string? relation, string? spouseName, PersonGender? gender, string? city, string? note,
+        Guid? photoImageId, Guid? memberId)
     {
         if (string.IsNullOrWhiteSpace(fullName)) throw new DomainException("person.name_required", "A person needs a name.");
         FullName = fullName.Trim();
@@ -58,6 +66,7 @@ public sealed class Person
         DeathYear = deathYear;
         Relation = relation;
         SpouseName = spouseName;
+        Gender = gender;
         City = city;
         Note = note;
         PhotoImageId = photoImageId;

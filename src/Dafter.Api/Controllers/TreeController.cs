@@ -1,4 +1,5 @@
 using Dafter.Application.Tree;
+using Dafter.Domain.Tree;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -21,12 +22,12 @@ public sealed class TreeController(TreeReader reader, TreeWriteHandler write, Tr
     [HttpPost]
     [Authorize(Policy = "Admin")]
     public async Task<IActionResult> Add([FromBody] PersonRequest request, CancellationToken ct) =>
-        CreatedFrom(await write.AddAsync(request.FullName, request.ParentPersonId, request.MemberId, request.BirthYear, request.Relation, request.City, request.SpouseName, ct), "/api/tree");
+        CreatedFrom(await write.AddAsync(request.FullName, request.ParentPersonId, request.MemberId, request.BirthYear, request.Relation, request.City, request.SpouseName, request.Gender, ct), "/api/tree");
 
     [HttpPut("{id:guid}")]
     [Authorize(Policy = "Admin")]
     public async Task<IActionResult> Update(Guid id, [FromBody] PersonUpdate request, CancellationToken ct) =>
-        FromResult(await write.UpdateAsync(id, request.Relation, request.City, request.Note, request.DeathYear, request.PhotoImageId, request.SpouseName, ct));
+        FromResult(await write.UpdateAsync(id, request.Relation, request.City, request.Note, request.DeathYear, request.PhotoImageId, request.SpouseName, request.Gender, ct));
 
     [HttpPost("suggestions")]
     public async Task<IActionResult> Suggest([FromBody] PersonRequest request, CancellationToken ct) =>
@@ -57,5 +58,5 @@ public sealed class TreeController(TreeReader reader, TreeWriteHandler write, Tr
     }
 }
 
-public sealed record PersonRequest(string FullName, Guid? ParentPersonId, Guid? MemberId, int? BirthYear, string? Relation, string? City, string? SpouseName);
-public sealed record PersonUpdate(string? Relation, string? City, string? Note, int? DeathYear, Guid? PhotoImageId, string? SpouseName);
+public sealed record PersonRequest(string FullName, Guid? ParentPersonId, Guid? MemberId, int? BirthYear, string? Relation, string? City, string? SpouseName, PersonGender? Gender);
+public sealed record PersonUpdate(string? Relation, string? City, string? Note, int? DeathYear, Guid? PhotoImageId, string? SpouseName, PersonGender? Gender);

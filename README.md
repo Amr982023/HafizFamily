@@ -42,10 +42,11 @@ POST /api/tree/import
 
 Each person: `fullName` (required), `key` (a handle for the children to point at), `parentKey`
 (another line's key) or `parentId` (an existing person's GUID), and optionally `relation`,
-`spouseName`, `birthYear`, `deathYear`, `city`, `note`, `photoImageId`, `memberId`.
+`spouseName`, `gender`, `birthYear`, `deathYear`, `city`, `note`, `photoImageId`, `memberId`.
 
 `spouseName` is the husband or wife as a name on the person, not a second node: in-laws are not
-part of the blood tree.
+part of the blood tree. `gender` is `male` or `female` (`ذكر`/`أنثى` are accepted too) and only
+decides the wording around the spouse: «زوجته» or «زوجها». Without it the spouse is named alone.
 
 - `dryRun: true` reports what would happen and writes nothing.
 - Nothing is written unless every line is valid; the answer lists `problems` with a path per line.

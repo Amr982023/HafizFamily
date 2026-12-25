@@ -3,6 +3,7 @@ import type { Person, PersonPage } from '../../api/endpoints';
 import { uploadImage } from '../../api/endpoints';
 import { useImageUrl } from '../../hooks/useImage';
 import { initialsOf } from './layout';
+import { spousePageLine } from './words';
 
 interface PersonPanelProps {
   page: PersonPage;
@@ -10,11 +11,12 @@ interface PersonPanelProps {
   onSelect: (person: Person) => void;
   onPhoto: (imageId: string | null) => void;
   onSpouse: (name: string | null) => Promise<void>;
+  onGender: (gender: 'Male' | 'Female' | null) => Promise<void>;
   onClose?: () => void;
 }
 
 /** The page a person opens: their face, their line, and the people hanging off them. */
-export function PersonPanel({ page, canEdit, onSelect, onPhoto, onSpouse, onClose }: PersonPanelProps) {
+export function PersonPanel({ page, canEdit, onSelect, onPhoto, onSpouse, onGender, onClose }: PersonPanelProps) {
   const { person, children, siblings } = page;
   const face = useImageUrl(person.photoImageId, false);
 
@@ -42,7 +44,7 @@ export function PersonPanel({ page, canEdit, onSelect, onPhoto, onSpouse, onClos
             </div>
             {years.length > 0 && <div className="tiny" style={{ marginTop: 2 }}>{years.join(' – ')}</div>}
             {person.spouseName && (
-              <div className="hand" style={{ fontSize: 14, marginTop: 4 }}>مع {person.spouseName}</div>
+              <div className="hand" style={{ fontSize: 14, marginTop: 4 }}>{spousePageLine(person)}</div>
             )}
           </div>
         </div>
@@ -74,7 +76,7 @@ export function PersonPanel({ page, canEdit, onSelect, onPhoto, onSpouse, onClos
         {canEdit && (
           <>
             <hr style={{ border: 0, borderTop: '1px dotted rgba(110,100,85,.4)', margin: '12px 0 8px' }} />
-            <SpouseField value={person.spouseName} onSave={onSpouse} />
+            <SpouseField value={person.spouseName} onSave={onSpouse} gender={person.gender} onGender={onGender} />
             <div style={{ marginTop: 10 }}>
               <PhotoField imageId={person.photoImageId} onChange={onPhoto} />
             </div>
@@ -86,9 +88,24 @@ export function PersonPanel({ page, canEdit, onSelect, onPhoto, onSpouse, onClos
 }
 
 /** In-laws get no node of their own, so the name is typed here, on the person they married. */
-function SpouseField({ value, onSave }: { value: string | null; onSave: (name: string | null) => Promise<void> }) {
+function SpouseField({ value, onSave, gender, onGender }: {
+  value: string | null;
+  onSave: (name: string | null) => Promise<void>;
+  gender: 'Male' | 'Female' | null;
+  onGender: (gender: 'Male' | 'Female' | null) => Promise<void>;
+}) {
   const [text, setText] = useState(value ?? '');
   const [busy, setBusy] = useState(false);
+  const [genderBusy, setGenderBusy] = useState(false);
+
+  async function pickGender(next: string) {
+    setGenderBusy(true);
+    try {
+      await onGender(next === 'Male' || next === 'Female' ? next : null);
+    } finally {
+      setGenderBusy(false);
+    }
+  }
 
   useEffect(() => {
     setText(value ?? '');
@@ -106,7 +123,21 @@ function SpouseField({ value, onSave }: { value: string | null; onSave: (name: s
 
   return (
     <form onSubmit={save}>
-      <div className="tiny">الزوج/الزوجة</div>
+      <div className="tiny">الجنس — بيتحكم في «زوجته» ولا «زوجها»</div>
+      <select
+        className="person__input"
+        style={{ width: '100%', marginTop: 5, height: 34 }}
+        value={gender ?? ''}
+        onChange={(event) => void pickGender(event.target.value)}
+        disabled={genderBusy}
+        aria-label="الجنس"
+      >
+        <option value="">مش معروف</option>
+        <option value="Male">ذكر</option>
+        <option value="Female">أنثى</option>
+      </select>
+
+      <div className="tiny" style={{ marginTop: 10 }}>الزوج/الزوجة</div>
       <div style={{ display: 'flex', gap: 6, marginTop: 5 }}>
         <input
           className="person__input"
