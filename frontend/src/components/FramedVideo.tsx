@@ -7,6 +7,9 @@ import { useEffect, useRef, useState } from 'react';
  * The file lives at `frontend/public/media/family.mp4` and is served at `/media/family.mp4`.
  * Until it is there the frame shows its empty glass, so the layout is finished and only the
  * file has to be dropped in.
+ *
+ * The frame carries its own sound and hide controls, so the browser's own player bar is switched
+ * off on every engine (no `controls`, and the WebKit control shadows are hidden in the stylesheet).
  */
 const VIDEO_SRC = '/media/family.mp4';
 
@@ -81,6 +84,10 @@ export function FramedVideo() {
               playsInline
               loop={loop}
               preload="metadata"
+              controls={false}
+              disablePictureInPicture
+              disableRemotePlayback
+              controlsList="nodownload noplaybackrate nofullscreen"
               aria-label="فيديو العيلة"
               onLoadedMetadata={onMetadata}
               onError={() => setMissing(true)}

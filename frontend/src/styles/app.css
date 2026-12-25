@@ -1541,6 +1541,16 @@
 }
 
 /* Until the file is there, the frame holds a blank sheet of photo paper, not a dead screen. */
+/* No native player chrome over the frame, on any engine. */
+.framed__media::-webkit-media-controls,
+.framed__media::-webkit-media-controls-enclosure,
+.framed__media::-webkit-media-controls-panel,
+.framed__media::-webkit-media-controls-start-playback-button {
+  display: none !important;
+  -webkit-appearance: none !important;
+  opacity: 0 !important;
+}
+
 .framed__empty {
   display: flex;
   align-items: center;
