@@ -3,6 +3,7 @@ import { directory, profile, type MapPin } from '../../api/endpoints';
 import { useAuth } from '../../auth/AuthContext';
 import { SECTIONS } from '../../sections';
 import { SectionPage } from './SectionPage';
+import { MapLeft } from '../../components/leftpages';
 
 const section = SECTIONS.find((s) => s.key === 'map')!;
 
@@ -39,23 +40,18 @@ export function MapPage() {
   return (
     <SectionPage
       section={section}
-      left={
-        <div>
-          <div className="hand" style={{ fontSize: 24 }}>مدينتك بس</div>
-          <div className="small" style={{ marginTop: 10, lineHeight: 2 }}>
-            الخريطة بتعرض المدينة أو المنطقة، مش العنوان. لو مش عايز تظهر، متفعّلش الخيار.
-          </div>
-          <div className="card" style={{ marginTop: 12 }}>
-            <input value={city} onChange={(e) => setCity(e.target.value)} placeholder="المدينة أو المنطقة"
-              style={{ width: '100%', height: 38, borderRadius: 8, border: '1px solid rgba(120,100,70,.3)', padding: '0 10px', background: 'rgba(255,255,255,.6)' }} />
-            <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-              <button className="btn btn--gold" onClick={() => save(true)}>ظهرني على الخريطة</button>
-              <button className="btn btn--ghost" onClick={() => save(false)}>شيلني</button>
-            </div>
-          </div>
-        </div>
-      }
+      left={<MapLeft />}
     >
+      <div className="card" style={{ marginBottom: 12 }}>
+        <div className="small" style={{ color: '#4a4034' }}>مدينتك</div>
+        <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
+          <input value={city} onChange={(e) => setCity(e.target.value)} placeholder="المدينة أو المنطقة"
+            style={{ flex: 1, minWidth: 160, height: 40, borderRadius: 8, border: '1px solid rgba(120,100,70,.3)', padding: '0 10px', background: 'rgba(255,255,255,.6)' }} />
+          <button className="btn btn--gold" onClick={() => save(true)}>ظهرني</button>
+          <button className="btn btn--ghost" onClick={() => save(false)}>شيلني</button>
+        </div>
+      </div>
+
       {error && <div className="form-error">{error}</div>}
       {Object.keys(byCity).length === 0 && <div className="small">محدش فعّل موقعه لسه.</div>}
       {Object.entries(byCity).map(([cityName, people]) => (

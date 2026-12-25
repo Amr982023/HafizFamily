@@ -16,7 +16,11 @@ using Microsoft.IdentityModel.Tokens;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddInfrastructure(builder.Configuration);
-builder.Services.AddControllers();
+builder.Services.AddControllers().AddJsonOptions(options =>
+{
+    foreach (var converter in Dafter.Api.Json.ApiJson.Options.Converters)
+        options.JsonSerializerOptions.Converters.Add(converter);
+});
 builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks();
 
@@ -67,6 +71,8 @@ builder.Services.Configure<ForwardedHeadersOptions>(o =>
 
 var app = builder.Build();
 
+await Task.CompletedTask;
+
 app.UseForwardedHeaders();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
@@ -87,6 +93,20 @@ using (var scope = app.Services.CreateScope())
 }
 
 app.Run();
+
+public static class DatabaseStartup
+{
+    /// <summary>Stops the app with the exact migration names instead of failing later.</summary>
+    public static async Task EnsureNoPendingMigrationsAsync(Microsoft.EntityFrameworkCore.DbContext context, string name)
+    {
+        var pending = (await context.Database.GetPendingMigrationsAsync()).ToList();
+        if (pending.Count == 0) return;
+
+        throw new InvalidOperationException(
+            $"The {name} database is behind its migrations ({string.Join(", ", pending)}). " +
+            "Apply them (dotnet ef database update) or let Database:MigrateOnStartup do it.");
+    }
+}
 
 public static class AdminSeeder
 {

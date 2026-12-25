@@ -335,12 +335,17 @@ namespace Dafter.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<Guid>("PostId")
+                    b.Property<string>("Target")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<Guid>("TargetId")
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("PostId");
+                    b.HasIndex("Target", "TargetId");
 
                     b.ToTable("comments", (string)null);
                 });
@@ -580,6 +585,9 @@ namespace Dafter.Infrastructure.Persistence.Migrations
                     b.Property<bool>("MapOptIn")
                         .HasColumnType("boolean");
 
+                    b.Property<DateTimeOffset?>("NotificationsSeenAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<bool>("NumbersOptIn")
                         .HasColumnType("boolean");
 
@@ -765,6 +773,47 @@ namespace Dafter.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("voice_stories", (string)null);
+                });
+
+            modelBuilder.Entity("Dafter.Domain.Notifications.Notification", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Body")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Section")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<Guid?>("TargetId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MemberId", "CreatedAt");
+
+                    b.ToTable("notifications", (string)null);
                 });
 
             modelBuilder.Entity("Dafter.Domain.Tree.Person", b =>

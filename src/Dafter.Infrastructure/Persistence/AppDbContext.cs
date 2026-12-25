@@ -38,6 +38,7 @@ public sealed partial class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<Domain.Directory.TrustEntry> TrustEntries => Set<Domain.Directory.TrustEntry>();
     public DbSet<Domain.Market.MarketItem> MarketItems => Set<Domain.Market.MarketItem>();
+    public DbSet<Domain.Notifications.Notification> Notifications => Set<Domain.Notifications.Notification>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -35,7 +35,8 @@ public sealed partial class AppDbContext
             e.ToTable("comments");
             e.HasKey(x => x.Id);
             e.Property(x => x.Body).HasMaxLength(2000).IsRequired();
-            e.HasIndex(x => x.PostId);
+            e.Property(x => x.Target).HasConversion<string>().HasMaxLength(16);
+            e.HasIndex(x => new { x.Target, x.TargetId });
         });
 
         modelBuilder.Entity<Reaction>(e =>
@@ -180,6 +181,17 @@ public sealed partial class AppDbContext
             e.Property(x => x.Note).HasMaxLength(1000);
             e.Property(x => x.Category).HasConversion<string>().HasMaxLength(24);
             e.HasIndex(x => x.Category);
+        });
+
+        modelBuilder.Entity<Domain.Notifications.Notification>(e =>
+        {
+            e.ToTable("notifications");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Kind).HasConversion<string>().HasMaxLength(32);
+            e.Property(x => x.Section).HasMaxLength(32).IsRequired();
+            e.Property(x => x.Title).HasMaxLength(200).IsRequired();
+            e.Property(x => x.Body).HasMaxLength(500);
+            e.HasIndex(x => new { x.MemberId, x.CreatedAt });
         });
 
         modelBuilder.Entity<MarketItem>(e =>

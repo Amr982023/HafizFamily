@@ -2,25 +2,33 @@ import { useRef, useState } from 'react';
 import { uploadImage } from '../api/endpoints';
 import { Photo } from './Photo';
 
-export function ImagePicker({ value, onChange, label = 'صورة' }: {
+export function ImagePicker({ value, onChange, label = 'صورة', multiple = false, max = 20 }: {
   value: string[];
   onChange: (ids: string[]) => void;
   label?: string;
+  multiple?: boolean;
+  max?: number;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function pick(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    if (!file) return;
+    const files = Array.from(event.target.files ?? []);
+    if (files.length === 0) return;
+
     setBusy(true);
     setError(null);
+    const uploaded: string[] = [];
     try {
-      const id = await uploadImage(file);
-      onChange([...value, id]);
+      // One at a time, in the order they were chosen, so the gallery keeps that order.
+      for (const file of files.slice(0, Math.max(0, max - value.length))) {
+        uploaded.push(await uploadImage(file));
+      }
+      if (uploaded.length > 0) onChange([...value, ...uploaded]);
     } catch {
-      setError('الصورة مش راضية تترفع. جرّب صورة تانية.');
+      if (uploaded.length > 0) onChange([...value, ...uploaded]);
+      setError('فيه صورة مش راضية تترفع. الباقي اتحفظ.');
     } finally {
       setBusy(false);
       if (input.current) input.current.value = '';
@@ -45,7 +53,7 @@ export function ImagePicker({ value, onChange, label = 'صورة' }: {
       <button type="button" className="btn btn--ghost" onClick={() => input.current?.click()} disabled={busy}>
         {busy ? 'بترفع…' : `+ ${label}`}
       </button>
-      <input ref={input} type="file" accept="image/*" hidden onChange={pick} />
+      <input ref={input} type="file" accept="image/*" hidden multiple={multiple} onChange={pick} />
       {error && <span className="tiny" style={{ color: '#8e3b2e' }}>{error}</span>}
     </div>
   );

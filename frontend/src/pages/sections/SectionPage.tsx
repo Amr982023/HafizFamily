@@ -1,5 +1,3 @@
-import { Link } from 'react-router-dom';
-import { useAuth } from '../../auth/AuthContext';
 import { Notebook } from '../../layout/Notebook';
 import type { Section } from '../../sections';
 
@@ -7,31 +5,24 @@ interface SectionPageProps {
   section: Section;
   children?: React.ReactNode;
   left?: React.ReactNode;
+  filters?: React.ReactNode;
 }
 
 /** Every section opens with its title and the line that says what it is for. */
-export function SectionPage({ section, children, left }: SectionPageProps) {
-  const { member, logout } = useAuth();
-
+export function SectionPage({ section, children, left, filters }: SectionPageProps) {
   return (
     <Notebook
       active={section.key}
       left={left}
     >
-      <header style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
-        <div style={{ flex: 1 }}>
-          <h1 className="sec-title">{section.label}</h1>
-          <p className="sec-sub">{section.description}</p>
-        </div>
-        <div style={{ textAlign: 'left', flex: 'none' }}>
-          <Link to="/profile" className="tiny" style={{ display: 'block' }}>{member?.fullName ?? ''}</Link>
-          <button className="tiny" onClick={logout} style={{ background: 'none', border: 0, cursor: 'pointer', color: 'var(--stamp)' }}>
-            خروج
-          </button>
-        </div>
+      <header className="sec-head">
+        <h1 className="sec-title">{section.label}</h1>
+        <p className="sec-sub">{section.description}</p>
       </header>
 
-      <div style={{ marginTop: 18 }}>{children}</div>
+      {filters}
+
+      <div style={{ marginTop: 12 }}>{children}</div>
     </Notebook>
   );
 }

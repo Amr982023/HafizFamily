@@ -38,5 +38,7 @@ public interface IAppDbContext
     DbSet<Dafter.Domain.Directory.TrustEntry> TrustEntries { get; }
     DbSet<Dafter.Domain.Market.MarketItem> MarketItems { get; }
 
+    DbSet<Dafter.Domain.Notifications.Notification> Notifications { get; }
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { directory, profile, type NumberRow } from '../../api/endpoints';
+import { directory, profile, type NumberRow, type SectionFilter } from '../../api/endpoints';
+import { Filters } from '../../components/Filters';
 import { useAuth } from '../../auth/AuthContext';
 import { SECTIONS } from '../../sections';
 import { SectionPage } from './SectionPage';
@@ -11,10 +12,11 @@ export function NumbersPage() {
   const [rows, setRows] = useState<NumberRow[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [phone, setPhone] = useState('');
+  const [filter, setFilter] = useState<SectionFilter>({});
 
   async function load() {
     try {
-      setRows(await directory.numbers());
+      setRows(await directory.numbers(filter.memberId));
     } catch {
       setError('الأرقام مش راضية تفتح.');
     }
@@ -22,7 +24,8 @@ export function NumbersPage() {
 
   useEffect(() => {
     void load();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filter]);
 
   const mine = rows.find((row) => row.memberId === member?.id);
 
@@ -35,6 +38,7 @@ export function NumbersPage() {
   return (
     <SectionPage
       section={section}
+      filters={<Filters date={false} value={filter} onChange={setFilter} />}
       left={
         <div>
           <div className="hand" style={{ fontSize: 24 }}>رقمك بمزاجك</div>

@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
-import { posts, type Post } from '../../api/endpoints';
+import { posts, type Post, type SectionFilter } from '../../api/endpoints';
+import { Filters } from '../../components/Filters';
+import { Engagement } from '../../components/Engagement';
 import { ImagePicker } from '../../components/ImagePicker';
 import { Photo } from '../../components/Photo';
 import { SECTIONS } from '../../sections';
 import { SectionPage } from './SectionPage';
+import { FeedLeft } from '../../components/leftpages';
 
 const section = SECTIONS[0];
 
@@ -18,11 +21,11 @@ export function FeedPage() {
   const [images, setImages] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [comment, setComment] = useState<Record<string, string>>({});
+  const [filter, setFilter] = useState<SectionFilter>({});
 
   async function load() {
     try {
-      setItems(await posts.list());
+      setItems(await posts.list(20, filter));
     } catch {
       setError('مش قادرين نجيب البوستات دلوقتي.');
     }
@@ -30,7 +33,8 @@ export function FeedPage() {
 
   useEffect(() => {
     void load();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filter]);
 
   async function publish(event: React.FormEvent) {
     event.preventDefault();
@@ -49,49 +53,12 @@ export function FeedPage() {
     }
   }
 
-  async function like(post: Post) {
-    await posts.react(post.id);
-    await load();
-  }
-
-  async function addComment(post: Post) {
-    const text = (comment[post.id] ?? '').trim();
-    if (!text) return;
-    await posts.comment(post.id, text);
-    setComment((current) => ({ ...current, [post.id]: '' }));
-    await load();
-  }
-
   return (
     <SectionPage
       section={section}
-      left={
-        <div>
-          <div className="hand" style={{ fontSize: 24 }}>على الهامش</div>
-          <div className="card" style={{ marginTop: 12 }}>
-            <div className="row">
-              <div className="grow">
-                <div className="t1">لمّة الشهر</div>
-                <div className="t2">٢٦ ديسمبر · بيت عم محمود</div>
-              </div>
-              <span className="chip chip--gold">قريب</span>
-            </div>
-            <div className="row">
-              <div className="grow">
-                <div className="t1">عيد ميلاد ست سعاد</div>
-                <div className="t2">٣ يناير · فرع نادية</div>
-              </div>
-              <span className="chip">تذكير</span>
-            </div>
-          </div>
-          <div className="small" style={{ marginTop: 12, lineHeight: 2 }}>
-            اللي جاي وآخر ذكرى اتضافت بيتحدّثوا من التقويم والذكريات. كارت تفعيل الأعضاء بيظهر
-            للأدمن بس.
-          </div>
-        </div>
-      }
+      left={<FeedLeft />}
     >
-      <form className="card" onSubmit={publish}>
+      <form className="composer" onSubmit={publish}>
         <textarea
           value={body}
           onChange={(e) => setBody(e.target.value)}
@@ -99,7 +66,7 @@ export function FeedPage() {
           rows={2}
           style={{ width: '100%', border: 0, background: 'transparent', resize: 'vertical', fontFamily: 'inherit', fontSize: 15 }}
         />
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 8, flexWrap: 'wrap' }}>
+        <div className="composer__row">
           <ImagePicker value={images} onChange={setImages} />
           <div style={{ flex: 1 }} />
           <button className="btn btn--gold" type="submit" disabled={busy || !body.trim()}>
@@ -108,38 +75,27 @@ export function FeedPage() {
         </div>
       </form>
 
+      <Filters value={filter} onChange={setFilter} />
+
       {error && <div className="form-error">{error}</div>}
 
       <div style={{ marginTop: 14 }}>
         {items.length === 0 && <div className="small">لسه مفيش كلام هنا. أول بوست يبقى منك.</div>}
         {items.map((post) => (
-          <article key={post.id} className="card" style={{ marginBottom: 12 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 17 }}>{post.authorName}</div>
+          <article key={post.id} className="post">
+            <div className="post__head">
+              <div className="post__author">{post.authorName}</div>
               <div className="tiny">{when(post.createdAt)}</div>
               {post.mine && <span className="chip">بوستك</span>}
             </div>
-            <p style={{ marginTop: 8, fontSize: 15, lineHeight: 1.9 }}>{post.body}</p>
+            <p className="post__body">{post.body}</p>
             {post.imageIds.length > 0 && (
               <div style={{ display: 'flex', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
                 {post.imageIds.map((id) => <Photo key={id} imageId={id} size={140} />)}
               </div>
             )}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 10 }}>
-              <button className="chip" onClick={() => like(post)} style={{ cursor: 'pointer', border: '1px solid rgba(196,154,78,.45)' }}>
-                ♥ {post.reactions}
-              </button>
-              <span className="tiny">{post.comments} تعليقات</span>
-            </div>
-            <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-              <input
-                value={comment[post.id] ?? ''}
-                onChange={(e) => setComment((current) => ({ ...current, [post.id]: e.target.value }))}
-                placeholder="اكتب تعليق…"
-                style={{ flex: 1, height: 38, borderRadius: 8, border: '1px solid rgba(120,100,70,.3)', background: 'rgba(255,255,255,.5)', padding: '0 10px' }}
-              />
-              <button className="btn btn--ghost" onClick={() => addComment(post)}>علّق</button>
-            </div>
+            <Engagement target="post" id={post.id} likes={post.reactions} comments={post.comments}
+              likedByMe={post.likedByMe} onChanged={load} />
           </article>
         ))}
       </div>

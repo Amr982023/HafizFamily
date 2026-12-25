@@ -1,16 +1,32 @@
 import { request } from './client';
 
+export interface SectionFilter { year?: number | null; month?: number | null; day?: number | null; memberId?: string | null; }
+
+export function filterQuery(f: SectionFilter): string {
+  const parts: string[] = [];
+  if (f.year) parts.push(`year=${f.year}`);
+  if (f.month) parts.push(`month=${f.month}`);
+  if (f.day) parts.push(`day=${f.day}`);
+  if (f.memberId) parts.push(`memberId=${f.memberId}`);
+  return parts.length ? `&${parts.join('&')}` : '';
+}
+
+export interface MemberChoice { id: string; name: string; }
+export interface CommentRow { id: string; authorName: string; authorId: string; body: string; createdAt: string; }
+export interface ReactorRow { memberId: string; name: string; }
+
 export interface Post {
   id: string; authorId: string; authorName: string; body: string; createdAt: string;
-  imageIds: string[]; reactions: number; comments: number; mine: boolean;
+  imageIds: string[]; reactions: number; comments: number; mine: boolean; likedByMe: boolean;
 }
 export interface Dish {
   id: string; name: string; note: string | null; ownerId: string; ownerName: string;
   imageId: string; votes: number; votedByMe: boolean; createdAt: string;
+  likes: number; likedByMe: boolean; comments: number;
 }
 export interface Memory {
   id: string; year: number; title: string; body: string; createdByName: string;
-  imageIds: string[]; createdAt: string;
+  imageIds: string[]; createdAt: string; likes: number; likedByMe: boolean; comments: number;
 }
 export interface Game {
   id: string; imageId: string; hint: string | null; guessCount: number;
@@ -49,17 +65,28 @@ export interface MarketRow {
 }
 
 export const posts = {
-  list: (take = 20) => request<Post[]>(`/api/posts?take=${take}`),
+  list: (take = 20, f: SectionFilter = {}) => request<Post[]>(`/api/posts?take=${take}${filterQuery(f)}`),
   create: (body: string, imageIds: string[]) =>
     request<string>('/api/posts', { method: 'POST', body: JSON.stringify({ body, imageIds }) }),
   comment: (id: string, body: string) =>
     request<string>(`/api/posts/${id}/comments`, { method: 'POST', body: JSON.stringify({ body }) }),
   react: (id: string) => request<boolean>(`/api/posts/${id}/react`, { method: 'POST' }),
+  comments: (id: string) => request<CommentRow[]>(`/api/posts/${id}/comments`),
+  reactors: (id: string) => request<ReactorRow[]>(`/api/posts/${id}/reactions`),
   remove: (id: string) => request<boolean>(`/api/posts/${id}`, { method: 'DELETE' }),
 };
 
+export interface WeekWinnerRow { weekKey: string; name: string; ownerName: string; imageId: string; votes: number; dishes: number; }
+export interface YearCountRow { year: number; count: number; photos: number; }
+export interface BookSummaryRow { year: number; members: number; memories: number; photos: number; dishes: number; events: number; }
+
 export const dishes = {
-  list: () => request<Dish[]>('/api/dishes'),
+  archive: (weeks = 6) => request<WeekWinnerRow[]>(`/api/dishes/archive?weeks=${weeks}`),
+  list: (f: SectionFilter = {}) => request<Dish[]>(`/api/dishes?x=1${filterQuery(f)}`),
+  comments: (id: string) => request<CommentRow[]>(`/api/dishes/${id}/comments`),
+  addComment: (id: string, body: string) => request<string>(`/api/dishes/${id}/comments`, { method: 'POST', body: JSON.stringify({ body }) }),
+  reactors: (id: string) => request<ReactorRow[]>(`/api/dishes/${id}/reactions`),
+  like: (id: string) => request<boolean>(`/api/dishes/${id}/like`, { method: 'POST' }),
   winner: () => request<Dish | null>('/api/dishes/winner'),
   add: (name: string, imageId: string, note?: string) =>
     request<string>('/api/dishes', { method: 'POST', body: JSON.stringify({ name, imageId, note }) }),
@@ -67,8 +94,14 @@ export const dishes = {
 };
 
 export const memories = {
-  list: (year?: number) => request<Memory[]>(`/api/memories${year ? `?year=${year}` : ''}`),
+  list: (year?: number, f: SectionFilter = {}) =>
+    request<Memory[]>(`/api/memories?${year ? `year=${year}&` : ''}${filterQuery(f).replace(/^&/, '')}`),
+  comments: (id: string) => request<CommentRow[]>(`/api/memories/${id}/comments`),
+  addComment: (id: string, body: string) => request<string>(`/api/memories/${id}/comments`, { method: 'POST', body: JSON.stringify({ body }) }),
+  reactors: (id: string) => request<ReactorRow[]>(`/api/memories/${id}/reactions`),
+  like: (id: string) => request<boolean>(`/api/memories/${id}/like`, { method: 'POST' }),
   years: () => request<number[]>('/api/memories/years'),
+  archive: () => request<YearCountRow[]>('/api/memories/archive'),
   create: (payload: { year: number; title: string; body: string; imageIds: string[] }) =>
     request<string>('/api/memories', { method: 'POST', body: JSON.stringify(payload) }),
   games: () => request<Game[]>('/api/memories/games'),
@@ -100,7 +133,8 @@ export const tree = {
 };
 
 export const calendar = {
-  month: (year: number, month: number) => request<CalEvent[]>(`/api/calendar?year=${year}&month=${month}`),
+  month: (year: number, month: number, f: SectionFilter = {}) =>
+    request<CalEvent[]>(`/api/calendar?year=${year}&month=${month}${filterQuery(f)}`),
   upcoming: () => request<{ events: CalEvent[]; birthdays: Birthday[] }>('/api/calendar/upcoming'),
   create: (payload: { title: string; startsAt: string; place?: string; kind: string }) =>
     request<string>('/api/calendar', { method: 'POST', body: JSON.stringify(payload) }),
@@ -109,7 +143,9 @@ export const calendar = {
 };
 
 export const directory = {
-  numbers: () => request<NumberRow[]>('/api/directory/numbers'),
+  numbers: (memberId?: string | null) =>
+    request<NumberRow[]>(`/api/directory/numbers${memberId ? `?memberId=${memberId}` : ''}`),
+  members: () => request<MemberChoice[]>('/api/members/choices'),
   trust: (category?: string) => request<TrustRow[]>(`/api/directory/trust${category ? `?category=${category}` : ''}`),
   addTrust: (payload: { category: string; name: string; area?: string; phone?: string; note?: string }) =>
     request<string>('/api/directory/trust', { method: 'POST', body: JSON.stringify(payload) }),
@@ -129,6 +165,15 @@ export const profile = {
     branch?: string | null; relation?: string | null; birthDate?: string | null;
     city?: string | null; phone?: string | null; numbersOptIn?: boolean | null; mapOptIn?: boolean | null;
   }) => request<unknown>('/api/profile', { method: 'PUT', body: JSON.stringify(payload) }),
+};
+
+export const admin = {
+  pending: () => request<Array<{ id: string; fullName: string; email: string; createdAt: string }>>('/api/admin/members/pending'),
+  activate: (id: string) => request<unknown>(`/api/admin/members/${id}/activate`, { method: 'POST' }),
+};
+
+export const book = {
+  summary: (year: number) => request<BookSummaryRow>(`/api/book/${year}/summary`),
 };
 
 export async function uploadImage(file: File): Promise<string> {

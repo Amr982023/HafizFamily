@@ -10,7 +10,8 @@ namespace Dafter.Api.Controllers;
 public sealed class DirectoryController(DirectoryReader reader, TrustWriteHandler write) : ApiControllerBase
 {
     [HttpGet("numbers")]
-    public async Task<IActionResult> Numbers(CancellationToken ct) => Ok(await reader.NumbersAsync(IsAdmin, ct));
+    public async Task<IActionResult> Numbers([FromQuery] Guid? memberId = null, CancellationToken ct = default) =>
+        Ok(await reader.NumbersAsync(IsAdmin, memberId, ct));
 
     [HttpGet("trust")]
     public async Task<IActionResult> Trust([FromQuery] string? category, CancellationToken ct) => Ok(await reader.TrustAsync(category, ct));

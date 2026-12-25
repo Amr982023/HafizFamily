@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { directory, type TrustRow } from '../../api/endpoints';
 import { SECTIONS } from '../../sections';
 import { SectionPage } from './SectionPage';
+import { TrustLeft } from '../../components/leftpages';
 
 const section = SECTIONS.find((s) => s.key === 'trust')!;
 const CATEGORIES = [
@@ -44,7 +45,7 @@ export function TrustPage() {
   }
 
   return (
-    <SectionPage section={section}>
+    <SectionPage section={section} left={<TrustLeft />}>
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
         {CATEGORIES.map((item) => (
           <button key={item.key} className={`yearchip ${category === item.key ? 'on' : ''}`}

@@ -14,12 +14,25 @@ public sealed record UpcomingDto(IReadOnlyList<EventDto> Events, IReadOnlyList<B
 
 public sealed class CalendarReader(IAppDbContext db, IClock clock)
 {
-    public async Task<IReadOnlyList<EventDto>> MonthAsync(Guid viewerId, int year, int month, CancellationToken ct)
+    public async Task<IReadOnlyList<EventDto>> MonthAsync(Guid viewerId, int year, int month, int? day, Guid? memberId, CancellationToken ct)
     {
         var from = new DateTimeOffset(new DateTime(year, month, 1, 0, 0, 0, DateTimeKind.Utc));
         var to = from.AddMonths(1);
 
-        return await db.Events.Where(e => e.StartsAt >= from && e.StartsAt < to)
+        if (day is not null && day >= 1 && day <= DateTime.DaysInMonth(year, month))
+        {
+            from = new DateTimeOffset(new DateTime(year, month, day.Value, 0, 0, 0, DateTimeKind.Utc));
+            to = from.AddDays(1);
+        }
+
+        var query = db.Events.Where(e => e.StartsAt >= from && e.StartsAt < to);
+
+        // "المناسبات اللي فلان فيها": either he created it or he answered on it.
+        if (memberId is not null)
+            query = query.Where(e => e.CreatedById == memberId.Value ||
+                                     db.Rsvps.Any(r => r.EventId == e.Id && r.MemberId == memberId.Value));
+
+        return await query
             .OrderBy(e => e.StartsAt)
             .Select(e => new EventDto(e.Id, e.Title, e.StartsAt, e.Place, e.Kind.ToString(),
                 db.Members.Where(m => m.Id == e.CreatedById).Select(m => m.FullName).FirstOrDefault() ?? "",
@@ -72,6 +85,13 @@ public sealed class EventWriteHandler(IAppDbContext db, IClock clock)
         var evt = new Event(Guid.NewGuid(), title, startsAt, place, kind, authorId, clock.UtcNow);
         db.Events.Add(evt);
         await db.SaveChangesAsync(ct);
+
+        await Dafter.Application.Notifications.Notifier.FanOutAsync(db, clock,
+            Dafter.Domain.Notifications.NotificationKind.EventNew, "calendar",
+            $"مناسبة جديدة: {evt.Title}",
+            $"{evt.StartsAt:yyyy-MM-dd HH:mm}{(string.IsNullOrWhiteSpace(evt.Place) ? "" : " · " + evt.Place)}",
+            evt.Id, authorId, ct);
+
         return Result<Guid>.Ok(evt.Id);
     }
 
@@ -97,6 +117,18 @@ public sealed class EventWriteHandler(IAppDbContext db, IClock clock)
         }
 
         await db.SaveChangesAsync(ct);
+
+        // The organiser is the one who needs to know the count moved.
+        if (evt.CreatedById != memberId)
+        {
+            var who = await db.Members.Where(m => m.Id == memberId).Select(m => m.FullName).FirstOrDefaultAsync(ct) ?? "";
+            var answerLabel = answer switch { RsvpAnswer.Yes => "جاي", RsvpAnswer.No => "مش جاي", _ => "ممكن" };
+            Dafter.Application.Notifications.Notifier.ToOne(db, clock, evt.CreatedById,
+                Dafter.Domain.Notifications.NotificationKind.RsvpChange, "calendar",
+                $"{who} قال {answerLabel} على {evt.Title}", $"العدد: {Math.Clamp(headcount, 1, 20)}", evt.Id);
+            await db.SaveChangesAsync(ct);
+        }
+
         return Result<bool>.Ok(true);
     }
 

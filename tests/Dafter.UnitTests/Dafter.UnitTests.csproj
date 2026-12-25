@@ -25,6 +25,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Dafter.Infrastructure\Dafter.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\Dafter.Application\Dafter.Application.csproj" />
+    <ProjectReference Include="..\..\src\Dafter.Api\Dafter.Api.csproj" />
   </ItemGroup>
 
 </Project>

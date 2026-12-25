@@ -28,8 +28,9 @@ public sealed class DirectoryReader(IAppDbContext db)
     }
 
     /// <summary>Opt-in only: a member's number appears because they chose to show it.</summary>
-    public async Task<IReadOnlyList<NumberDto>> NumbersAsync(bool isAdmin, CancellationToken ct) =>
-        await db.Members.Where(m => m.Status == Domain.Members.MemberStatus.Active && (isAdmin || m.NumbersOptIn))
+    public async Task<IReadOnlyList<NumberDto>> NumbersAsync(bool isAdmin, Guid? memberId, CancellationToken ct) =>
+        await db.Members.Where(m => m.Status == Domain.Members.MemberStatus.Active && (isAdmin || m.NumbersOptIn)
+                                    && (memberId == null || m.Id == memberId))
             .OrderBy(m => m.FullName)
             .Select(m => new NumberDto(m.Id, m.FullName, m.NumbersOptIn ? m.Phone : null, m.Branch, m.NumbersOptIn))
             .ToListAsync(ct);

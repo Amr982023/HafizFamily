@@ -41,6 +41,14 @@ public sealed class BookAssembler(IAppDbContext db, IBookExporter exporter)
             dishes.OrderByDescending(d => d.Votes).Take(10).ToList(), events);
     }
 
+    public sealed record BookSummary(int Year, int Members, int Memories, int Photos, int Dishes, int Events);
+
+    public async Task<BookSummary> SummaryAsync(int year, CancellationToken ct)
+    {
+        var data = await CollectAsync(year, ct);
+        return new BookSummary(data.Year, data.MemberCount, data.MemoryCount, data.PhotoCount, data.DishCount, data.EventCount);
+    }
+
     public async Task<byte[]> ExportAsync(int year, CancellationToken ct) =>
         exporter.Build(await CollectAsync(year, ct));
 }

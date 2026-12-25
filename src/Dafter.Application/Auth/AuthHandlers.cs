@@ -90,6 +90,11 @@ public sealed class VerifyEmailHandler(IAppDbContext db, IOtpService otp, IClock
         member.MarkEmailVerified(now);
         await db.SaveChangesAsync(ct);
 
+        // The admin is the only one who can let them in, so the admin is told.
+        await Dafter.Application.Notifications.Notifier.ToAdminsAsync(db, clock,
+            Dafter.Domain.Notifications.NotificationKind.MemberPending, "admin",
+            $"{member.FullName} مستني تفعيل", member.Email, member.Id, ct);
+
         return Result<MemberProfile>.Ok(AuthRules.ToProfile(member));
     }
 }

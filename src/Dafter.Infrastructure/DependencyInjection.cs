@@ -55,11 +55,13 @@ public static class DependencyInjection
         // Sections
         services.AddScoped<Dafter.Application.Feed.FeedReader>();
         services.AddScoped<Dafter.Application.Feed.CreatePostHandler>();
-        services.AddScoped<Dafter.Application.Feed.AddCommentHandler>();
+        services.AddScoped<Dafter.Application.Engagement.EngagementHandler>();
+        services.AddScoped<Dafter.Application.Engagement.MemberChoices>();
         services.AddScoped<Dafter.Application.Feed.ReactHandler>();
         services.AddScoped<Dafter.Application.Feed.DeletePostHandler>();
 
         services.AddScoped<Dafter.Application.Kitchen.KitchenReader>();
+        services.AddScoped<Dafter.Application.Kitchen.KitchenArchive>();
         services.AddScoped<Dafter.Application.Kitchen.AddDishHandler>();
         services.AddScoped<Dafter.Application.Kitchen.VoteDishHandler>();
 
@@ -87,6 +89,9 @@ public static class DependencyInjection
 
         services.AddSingleton<Dafter.Application.Book.IBookExporter, Dafter.Infrastructure.Book.QuestBookExporter>();
         services.AddScoped<Dafter.Application.Book.BookAssembler>();
+
+        services.AddScoped<Dafter.Application.Notifications.NotificationReader>();
+        services.AddScoped<Dafter.Application.Notifications.MarkNotificationsSeenHandler>();
 
         return services;
     }

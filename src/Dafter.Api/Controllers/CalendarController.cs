@@ -10,10 +10,11 @@ namespace Dafter.Api.Controllers;
 public sealed class CalendarController(CalendarReader reader, EventWriteHandler write) : ApiControllerBase
 {
     [HttpGet]
-    public async Task<IActionResult> Month([FromQuery] int? year, [FromQuery] int? month, CancellationToken ct)
+    public async Task<IActionResult> Month([FromQuery] int? year = null, [FromQuery] int? month = null,
+        [FromQuery] int? day = null, [FromQuery] Guid? memberId = null, CancellationToken ct = default)
     {
         var now = DateTimeOffset.UtcNow;
-        return Ok(await reader.MonthAsync(MemberId, year ?? now.Year, month ?? now.Month, ct));
+        return Ok(await reader.MonthAsync(MemberId, year ?? now.Year, month ?? now.Month, day, memberId, ct));
     }
 
     [HttpGet("upcoming")]

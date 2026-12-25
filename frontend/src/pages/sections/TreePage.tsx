@@ -11,6 +11,7 @@ export function TreePage() {
   const [people, setPeople] = useState<Person[]>([]);
   const [open, setOpen] = useState<PersonPage | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [form, setForm] = useState({ fullName: '', parentPersonId: '', relation: '' });
 
   async function load() {
@@ -32,11 +33,20 @@ export function TreePage() {
   async function add(event: React.FormEvent) {
     event.preventDefault();
     if (!form.fullName.trim()) return;
+    setError(null);
+    setNotice(null);
+    const payload = {
+      fullName: form.fullName.trim(),
+      parentPersonId: form.parentPersonId || null,
+      relation: form.relation || null,
+    };
     try {
       if (member?.role === 'Admin') {
-        await tree.add({ fullName: form.fullName, parentPersonId: form.parentPersonId || null, relation: form.relation || null });
+        await tree.add(payload);
+        setNotice('اتضاف في الشجرة.');
       } else {
-        await tree.suggest({ fullName: form.fullName, parentPersonId: form.parentPersonId || null, relation: form.relation || undefined });
+        await tree.suggest({ fullName: payload.fullName, parentPersonId: payload.parentPersonId, relation: payload.relation ?? undefined });
+        setNotice('اتسجل كاقتراح، ومستني الأدمن يراجعه.');
       }
       setForm({ fullName: '', parentPersonId: '', relation: '' });
       await load();
@@ -47,6 +57,18 @@ export function TreePage() {
 
   const roots = people.filter((p) => !p.parentPersonId);
   const childrenOf = (id: string) => people.filter((p) => p.parentPersonId === id);
+
+  const depthOf = (person: Person): number => {
+    let depth = 1;
+    let current: Person | undefined = person;
+    while (current?.parentPersonId) {
+      current = people.find((p) => p.id === current!.parentPersonId);
+      depth += 1;
+      if (depth > 12) break;
+    }
+    return depth;
+  };
+  const generations = people.length === 0 ? 0 : Math.max(...people.map(depthOf));
 
   function render(person: Person, depth: number): React.ReactNode {
     return (
@@ -91,8 +113,14 @@ export function TreePage() {
             </div>
           </div>
         ) : (
-          <div className="small" style={{ marginTop: 10, lineHeight: 2 }}>
-            اضغط على أي اسم في الشجرة تفتح صفحته هنا: فروعه، وإخواته، ومعلوماته.
+          <div>
+            <div className="hand" style={{ fontSize: 23 }}>الشجرة بالأرقام</div>
+            <div className="row"><div className="grow"><div className="t2">أشخاص في الشجرة</div></div><span className="chip">{people.length}</span></div>
+            <div className="row"><div className="grow"><div className="t2">فروع</div></div><span className="chip">{roots.length}</span></div>
+            <div className="row"><div className="grow"><div className="t2">أجيال</div></div><span className="chip">{generations}</span></div>
+            <div className="small" style={{ marginTop: 10, lineHeight: 2 }}>
+              اضغط على أي اسم تفتح صفحته هنا: فروعه، وإخواته، ومعلوماته.
+            </div>
           </div>
         )
       }
@@ -118,6 +146,7 @@ export function TreePage() {
         </div>
       </form>
       {error && <div className="form-error">{error}</div>}
+      {notice && <div className="form-ok">{notice}</div>}
     </SectionPage>
   );
 }

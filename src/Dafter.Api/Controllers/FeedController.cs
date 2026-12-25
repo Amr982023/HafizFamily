@@ -1,3 +1,5 @@
+using Dafter.Application.Common;
+using Dafter.Application.Engagement;
 using Dafter.Application.Feed;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -9,20 +11,30 @@ namespace Dafter.Api.Controllers;
 [Authorize]
 [EnableRateLimiting("write")]
 public sealed class FeedController(
-    FeedReader reader, CreatePostHandler create, AddCommentHandler comment,
+    FeedReader reader, CreatePostHandler create, EngagementHandler engagement,
     ReactHandler react, DeletePostHandler delete) : ApiControllerBase
 {
     [HttpGet]
-    public async Task<IActionResult> List([FromQuery] int take = 20, [FromQuery] DateTimeOffset? before = null, CancellationToken ct = default) =>
-        Ok(await reader.ListAsync(MemberId, take, before, ct));
+    public async Task<IActionResult> List([FromQuery] int take = 20, [FromQuery] DateTimeOffset? before = null,
+        [FromQuery] int? year = null, [FromQuery] int? month = null, [FromQuery] int? day = null,
+        [FromQuery] Guid? memberId = null, CancellationToken ct = default) =>
+        Ok(await reader.ListAsync(MemberId, take, before, new SectionFilter(year, month, day, memberId), ct));
 
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreatePostRequest request, CancellationToken ct) =>
         CreatedFrom(await create.HandleAsync(MemberId, request, ct), "/api/posts");
 
+    [HttpGet("{id:guid}/comments")]
+    public async Task<IActionResult> Comments(Guid id, CancellationToken ct) =>
+        Ok(await engagement.CommentsAsync(Domain.Feed.EngagementTarget.Post, id, ct));
+
     [HttpPost("{id:guid}/comments")]
     public async Task<IActionResult> Comment(Guid id, [FromBody] CommentRequest request, CancellationToken ct) =>
-        CreatedFrom(await comment.HandleAsync(MemberId, id, request.Body, ct), "/api/posts");
+        CreatedFrom(await engagement.AddCommentAsync(Domain.Feed.EngagementTarget.Post, id, MemberId, request.Body, ct), "/api/posts");
+
+    [HttpGet("{id:guid}/reactions")]
+    public async Task<IActionResult> Reactors(Guid id, CancellationToken ct) =>
+        Ok(await engagement.ReactorsAsync(Domain.Feed.EngagementTarget.Post, id, ct));
 
     [HttpPost("{id:guid}/react")]
     public async Task<IActionResult> React(Guid id, [FromQuery] string kind = "like", CancellationToken ct = default) =>

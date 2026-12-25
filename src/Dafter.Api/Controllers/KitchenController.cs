@@ -6,15 +6,25 @@ namespace Dafter.Api.Controllers;
 
 [Route("api/dishes")]
 [Authorize]
-public sealed class KitchenController(KitchenReader reader, AddDishHandler add, VoteDishHandler vote) : ApiControllerBase
+public sealed class KitchenController(KitchenReader reader, KitchenArchive archive, AddDishHandler add, VoteDishHandler vote) : ApiControllerBase
 {
     [HttpGet]
-    public async Task<IActionResult> List([FromQuery] string? week, CancellationToken ct) =>
-        Ok(await reader.ListAsync(MemberId, week ?? AddDishHandler.WeekKeyFor(DateTimeOffset.UtcNow), ct));
+    public async Task<IActionResult> List([FromQuery] string? week = null, [FromQuery] int? year = null,
+        [FromQuery] int? month = null, [FromQuery] int? day = null, [FromQuery] Guid? memberId = null,
+        CancellationToken ct = default)
+    {
+        var filter = new Dafter.Application.Common.SectionFilter(year, month, day, memberId);
+        return Ok(await reader.ListAsync(MemberId,
+            filter.IsEmpty ? week ?? AddDishHandler.WeekKeyFor(DateTimeOffset.UtcNow) : null, filter, ct));
+    }
 
     [HttpGet("winner")]
     public async Task<IActionResult> Winner([FromQuery] string? week, CancellationToken ct) =>
         Ok(await reader.WinnerAsync(week ?? AddDishHandler.WeekKeyFor(DateTimeOffset.UtcNow), ct));
+
+    [HttpGet("archive")]
+    public async Task<IActionResult> Archive([FromQuery] int weeks = 6, CancellationToken ct = default) =>
+        Ok(await archive.WinnersAsync(weeks, ct));
 
     [HttpPost]
     public async Task<IActionResult> Add([FromBody] DishRequest request, CancellationToken ct) =>

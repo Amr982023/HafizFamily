@@ -30,28 +30,33 @@ public sealed class PostImage
     public int Position { get; set; }
 }
 
+/// <summary>What a comment or a reaction can hang off. One table serves all three sections.</summary>
+public enum EngagementTarget { Post = 0, Dish = 1, Memory = 2 }
+
 public sealed class Comment
 {
     private Comment() { }
 
-    public Comment(Guid id, Guid postId, Guid authorId, string body, DateTimeOffset createdAt)
+    public Comment(Guid id, EngagementTarget target, Guid targetId, Guid authorId, string body, DateTimeOffset createdAt)
     {
         if (string.IsNullOrWhiteSpace(body)) throw new DomainException("comment.empty", "A comment needs words.");
         Id = id;
-        PostId = postId;
+        Target = target;
+        TargetId = targetId;
         AuthorId = authorId;
         Body = body.Trim();
         CreatedAt = createdAt;
     }
 
     public Guid Id { get; private set; }
-    public Guid PostId { get; private set; }
+    public EngagementTarget Target { get; private set; }
+    public Guid TargetId { get; private set; }
     public Guid AuthorId { get; private set; }
     public string Body { get; private set; } = string.Empty;
     public DateTimeOffset CreatedAt { get; private set; }
 }
 
-public enum ReactionTarget { Post = 0, Comment = 1, Message = 2 }
+public enum ReactionTarget { Post = 0, Comment = 1, Message = 2, Dish = 3, Memory = 4 }
 
 public sealed class Reaction
 {

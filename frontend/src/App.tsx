@@ -1,3 +1,4 @@
+import React from 'react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './auth/AuthContext';
 import { LoginPage } from './pages/auth/LoginPage';
@@ -55,10 +56,33 @@ function PublicOnly({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+/** If a section throws, say so on paper instead of leaving a blank page. */
+class PageBoundary extends React.Component<{ children: React.ReactNode }, { message: string | null }> {
+  state = { message: null as string | null };
+  static getDerivedStateFromError(error: unknown) {
+    return { message: error instanceof Error ? error.message : String(error) };
+  }
+  render() {
+    if (this.state.message) {
+      return (
+        <div className="desk">
+          <div className="card" style={{ maxWidth: 620, margin: '80px auto', padding: 24 }}>
+            <div className="hand" style={{ fontSize: 22 }}>الصفحة دي وقعت</div>
+            <div className="small" style={{ marginTop: 8 }}>حصل خطأ وإحنا بنعرض القسم. جرّب تحديث الصفحة.</div>
+            <div className="tiny" style={{ marginTop: 10, direction: 'ltr', textAlign: 'left' }}>{this.state.message}</div>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 export function App() {
   return (
     <HashRouter>
       <AuthProvider>
+        <PageBoundary>
         <Routes>
           <Route path="/login" element={<PublicOnly><LoginPage /></PublicOnly>} />
           <Route path="/register" element={<PublicOnly><RegisterPage /></PublicOnly>} />
@@ -81,6 +105,7 @@ export function App() {
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </PageBoundary>
       </AuthProvider>
     </HashRouter>
   );

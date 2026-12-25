@@ -41,7 +41,7 @@ public sealed class SectionHandlersTests
         var created = await new CreatePostHandler(db, clock).HandleAsync(member.Id, new CreatePostRequest("لمّة الجمعة", null), default);
         Assert.True(created.IsSuccess);
 
-        var feed = await new FeedReader(db).ListAsync(member.Id, 20, null, default);
+        var feed = await new FeedReader(db).ListAsync(member.Id, 20, null, null, default);
         Assert.Single(feed);
         Assert.Equal("لمّة الجمعة", feed[0].Body);
         Assert.Equal("أمين", feed[0].AuthorName);
@@ -138,16 +138,16 @@ public sealed class SectionHandlersTests
         await db.SaveChangesAsync();
 
         // Not opted in: absent for everyone but the admin, and null for the admin.
-        var hiddenForMember = await new DirectoryReader(db).NumbersAsync(false, default);
+        var hiddenForMember = await new DirectoryReader(db).NumbersAsync(false, null, default);
         Assert.DoesNotContain(hiddenForMember, r => r.MemberId == other.Id);
 
-        var hiddenForAdmin = await new DirectoryReader(db).NumbersAsync(true, default);
+        var hiddenForAdmin = await new DirectoryReader(db).NumbersAsync(true, null, default);
         Assert.Null(hiddenForAdmin.Single(r => r.MemberId == other.Id).Phone);
 
         other.SetNumbersOptIn(true);
         await db.SaveChangesAsync();
 
-        var shown = await new DirectoryReader(db).NumbersAsync(false, default);
+        var shown = await new DirectoryReader(db).NumbersAsync(false, null, default);
         Assert.Equal("01000000000", shown.Single(r => r.MemberId == other.Id).Phone);
     }
 
@@ -182,5 +182,113 @@ public sealed class SectionHandlersTests
         Assert.NotNull(page);
         Assert.Single(page!.Children);
         Assert.Equal("عم محمود", page.Children[0].FullName);
+    }
+}
+
+public sealed class NotificationTests
+{
+    private static (AppDbContext Db, TestClock Clock, Member Admin) NewContext()
+    {
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase($"dafter-notify-{Guid.NewGuid():N}")
+            .Options;
+        var db = new AppDbContext(options);
+        var clock = new TestClock();
+        var admin = Member.CreateAdmin("أمين", "admin@dafter.local", "hash", clock.UtcNow);
+        db.Members.Add(admin);
+        db.SaveChanges();
+        return (db, clock, admin);
+    }
+
+    private static Member ActiveMember(AppDbContext db, TestClock clock, string name, string email)
+    {
+        var member = Member.Register(name, email, "hash", clock.UtcNow);
+        member.MarkEmailVerified(clock.UtcNow);
+        member.Activate(Guid.Empty, clock.UtcNow);
+        db.Members.Add(member);
+        db.SaveChanges();
+        return member;
+    }
+
+    [Fact]
+    public async Task A_reply_notifies_the_person_who_was_replied_to_and_nobody_else()
+    {
+        var (db, clock, admin) = NewContext();
+        var hoda = ActiveMember(db, clock, "هدى", "hoda@dafter.local");
+        var send = new Dafter.Application.Chat.SendMessageHandler(db, clock);
+
+        var original = (await send.HandleAsync(hoda.Id, "مين جاي بكرة؟", null, default)).Value;
+        clock.UtcNow = clock.UtcNow.AddMinutes(1);
+        await send.HandleAsync(admin.Id, "أنا جاي", original, default);
+
+        var forHoda = await db.Notifications.CountAsync(n => n.MemberId == hoda.Id);
+        var forAdmin = await db.Notifications.CountAsync(n => n.MemberId == admin.Id);
+
+        Assert.Equal(1, forHoda);
+        Assert.Equal(0, forAdmin);
+        Assert.Equal(Domain.Notifications.NotificationKind.ChatReply, (await db.Notifications.FirstAsync()).Kind);
+    }
+
+    [Fact]
+    public async Task An_rsvp_notifies_the_organiser()
+    {
+        var (db, clock, admin) = NewContext();
+        var hoda = ActiveMember(db, clock, "هدى", "hoda2@dafter.local");
+        var write = new Dafter.Application.Calendar.EventWriteHandler(db, clock);
+
+        var eventId = (await write.CreateAsync(admin.Id, "لمّة", clock.UtcNow.AddDays(3), "بيتنا", Domain.Calendar.EventKind.Gathering, default)).Value;
+        db.Notifications.RemoveRange(db.Notifications);
+        await db.SaveChangesAsync();
+
+        await write.RsvpAsync(hoda.Id, eventId, Domain.Calendar.RsvpAnswer.Yes, 3, default);
+
+        var toOrganiser = await db.Notifications.Where(n => n.MemberId == admin.Id).ToListAsync();
+        Assert.Single(toOrganiser);
+        Assert.Equal(Domain.Notifications.NotificationKind.RsvpChange, toOrganiser[0].Kind);
+        Assert.Contains("هدى", toOrganiser[0].Title);
+    }
+
+    [Fact]
+    public async Task Unread_is_decided_by_the_members_own_last_seen_marker()
+    {
+        var (db, clock, admin) = NewContext();
+        var reader = new Dafter.Application.Notifications.NotificationReader(db, clock);
+
+        db.Notifications.Add(Domain.Notifications.Notification.Create(admin.Id,
+            Domain.Notifications.NotificationKind.MemoryNew, "memories", "ذكرى", null, null, clock.UtcNow));
+        await db.SaveChangesAsync();
+
+        var before = await reader.FeedAsync(admin.Id, 20, default);
+        Assert.Equal(1, before.Unread);
+
+        await new Dafter.Application.Notifications.MarkNotificationsSeenHandler(db, clock).HandleAsync(admin.Id, default);
+
+        var after = await reader.FeedAsync(admin.Id, 20, default);
+        Assert.Equal(0, after.Unread);
+        Assert.Single(after.Items);
+    }
+}
+
+public sealed class MemoryPhotoOrderTests
+{
+    [Fact]
+    public async Task A_memory_keeps_its_photos_in_the_order_they_were_chosen()
+    {
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase($"dafter-order-{Guid.NewGuid():N}").Options;
+        var db = new AppDbContext(options);
+        var clock = new TestClock();
+        var author = Member.CreateAdmin("أمين", "order@dafter.local", "hash", clock.UtcNow);
+        db.Members.Add(author);
+        await db.SaveChangesAsync();
+
+        var ids = new[] { Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid() };
+        var memoryId = (await new CreateMemoryHandler(db, clock)
+            .HandleAsync(author.Id, 1987, "أول لمّة", "", ids, default)).Value;
+
+        var stored = await db.MemoryImages.Where(i => i.MemoryId == memoryId)
+            .OrderBy(i => i.Position).Select(i => i.ImageId).ToListAsync();
+
+        Assert.Equal(ids, stored);
     }
 }

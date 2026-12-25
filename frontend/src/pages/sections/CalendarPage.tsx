@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { calendar, type Birthday, type CalEvent } from '../../api/endpoints';
+import { calendar, type Birthday, type CalEvent, type SectionFilter } from '../../api/endpoints';
+import { Filters } from '../../components/Filters';
 import { SECTIONS } from '../../sections';
 import { SectionPage } from './SectionPage';
 
@@ -14,10 +15,11 @@ export function CalendarPage() {
   const [birthdays, setBirthdays] = useState<Birthday[]>([]);
   const [form, setForm] = useState({ title: '', startsAt: '', place: '' });
   const [error, setError] = useState<string | null>(null);
+  const [filter, setFilter] = useState<SectionFilter>({});
 
   async function load() {
     try {
-      const [list, upcoming] = await Promise.all([calendar.month(year, month), calendar.upcoming()]);
+      const [list, upcoming] = await Promise.all([calendar.month(year, month, filter), calendar.upcoming()]);
       setEvents(list);
       setBirthdays(upcoming.birthdays);
     } catch {
@@ -28,7 +30,7 @@ export function CalendarPage() {
   useEffect(() => {
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [year, month]);
+  }, [year, month, filter]);
 
   async function add(event: React.FormEvent) {
     event.preventDefault();
@@ -51,6 +53,7 @@ export function CalendarPage() {
   return (
     <SectionPage
       section={section}
+      filters={<Filters value={filter} onChange={setFilter} />}
       left={
         <div>
           <div className="hand" style={{ fontSize: 24 }}>اللي جاي</div>

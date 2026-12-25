@@ -36,6 +36,7 @@ public sealed class Member
     public DateTimeOffset? ActivatedAt { get; private set; }
     public Guid? ActivatedBy { get; private set; }
     public DateTimeOffset? LastLoginAt { get; private set; }
+    public DateTimeOffset? NotificationsSeenAt { get; private set; }
 
     // Profile the sections read from: tree placement, calendar birthdays, numbers, map.
     public string? Branch { get; private set; }
@@ -83,6 +84,8 @@ public sealed class Member
     public void ChangePassword(string passwordHash) => PasswordHash = passwordHash;
 
     public void RecordLogin(DateTimeOffset now) => LastLoginAt = now;
+
+    public void MarkNotificationsSeen(DateTimeOffset now) => NotificationsSeenAt = now;
 
     public void SetPhone(string? phone) => Phone = string.IsNullOrWhiteSpace(phone) ? null : phone.Trim();
 

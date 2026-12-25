@@ -10,6 +10,9 @@ namespace Dafter.Api.Controllers;
 [EnableRateLimiting("write")]
 public sealed class BookController(BookAssembler assembler) : ApiControllerBase
 {
+    [HttpGet("{year:int}/summary")]
+    public async Task<IActionResult> Summary(int year, CancellationToken ct) => Ok(await assembler.SummaryAsync(year, ct));
+
     [HttpGet("{year:int}.pdf")]
     public async Task<IActionResult> Pdf(int year, CancellationToken ct)
     {

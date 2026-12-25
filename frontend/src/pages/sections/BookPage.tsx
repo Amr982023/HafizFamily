@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { downloadBook } from '../../api/endpoints';
 import { SECTIONS } from '../../sections';
 import { SectionPage } from './SectionPage';
+import { BookLeft } from '../../components/leftpages';
 
 const section = SECTIONS.find((s) => s.key === 'book')!;
 
@@ -25,15 +26,7 @@ export function BookPage() {
   return (
     <SectionPage
       section={section}
-      left={
-        <div>
-          <div className="hand" style={{ fontSize: 24 }}>جوه الدفتر</div>
-          <div className="small" style={{ marginTop: 10, lineHeight: 2 }}>
-            الدفتر بيتولّد من بيانات الموقع: أعضاء السنة، الذكريات، الأطباق اللي فازت، والمناسبات.
-            مفيش حد بيرتّبه بإيده.
-          </div>
-        </div>
-      }
+      left={<BookLeft />}
     >
       <div className="card">
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>

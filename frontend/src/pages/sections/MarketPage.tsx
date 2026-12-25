@@ -4,6 +4,7 @@ import { ImagePicker } from '../../components/ImagePicker';
 import { Photo } from '../../components/Photo';
 import { SECTIONS } from '../../sections';
 import { SectionPage } from './SectionPage';
+import { MarketLeft } from '../../components/leftpages';
 
 const section = SECTIONS.find((s) => s.key === 'market')!;
 
@@ -45,7 +46,7 @@ export function MarketPage() {
   }
 
   return (
-    <SectionPage section={section}>
+    <SectionPage section={section} left={<MarketLeft />}>
       {error && <div className="form-error">{error}</div>}
       <div>
         {rows.map((row) => (

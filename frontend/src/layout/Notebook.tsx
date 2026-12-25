@@ -1,4 +1,7 @@
 import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import { useAuth } from '../auth/AuthContext';
+import { NotificationBell } from '../components/NotificationBell';
 import type { SectionKey } from '../sections';
 import { BottomBar, TabRail } from './TabRail';
 
@@ -11,22 +14,38 @@ interface NotebookProps {
 
 /**
  * The open notebook: the first page of a spread is the right page, the binding runs
- * down the middle, and the section tabs sit on the left fore-edge.
+ * down the middle, and the section tabs sit on the left fore-edge. The bar above it is
+ * the only chrome on the site: who you are, and one bell for everything worth knowing.
  */
 export function Notebook({ active, children, left, showRail = true }: NotebookProps) {
+  const { member, logout } = useAuth();
+
   return (
     <div className="desk">
-      <div className="notebook">
-        {showRail && <TabRail active={active} />}
-        <section className="page page--right">{children}</section>
-        <div className="spine" aria-hidden="true" />
-        <section className="page page--left">
-          {left ?? (
-            <div className="small" style={{ marginTop: 8 }}>
-              الصفحة التانية من الدفتر بتتنفّس: مفيش حاجة مستعجلة هنا.
-            </div>
-          )}
-        </section>
+      <div className="notebook-wrap">
+        <header className="sitebar">
+          <div className="sitebar__brand">دفتر عيلة عبد الحفيظ</div>
+          <div className="sitebar__tools">
+            <NotificationBell />
+            <Link to="/profile" className="sitebar__me">{member?.fullName ?? ''}</Link>
+            <button onClick={logout} className="sitebar__out">خروج</button>
+          </div>
+        </header>
+
+        <div className="notebook">
+          {showRail && <TabRail active={active} />}
+          <section className="page page--right">{children}</section>
+          <div className="spine" aria-hidden="true">
+            {Array.from({ length: 14 }, (_, i) => <span key={i} className="spine__ring" />)}
+          </div>
+          <section className="page page--left">
+            {left ?? (
+              <div className="small" style={{ marginTop: 8 }}>
+                الصفحة التانية من الدفتر بتتنفّس: مفيش حاجة مستعجلة هنا.
+              </div>
+            )}
+          </section>
+        </div>
       </div>
       {showRail && <BottomBar active={active} />}
     </div>

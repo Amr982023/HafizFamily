@@ -9,7 +9,10 @@ namespace Dafter.Api.Controllers;
 public sealed class MemoriesController(MemoryReader reader, CreateMemoryHandler create, GuessGameHandler games, AddVoiceStoryHandler stories) : ApiControllerBase
 {
     [HttpGet]
-    public async Task<IActionResult> List([FromQuery] int? year, CancellationToken ct) => Ok(await reader.ListAsync(year, ct));
+    public async Task<IActionResult> List([FromQuery] int? year, CancellationToken ct) => Ok(await reader.ListAsync(MemberId, year, ct));
+
+    [HttpGet("archive")]
+    public async Task<IActionResult> Archive(CancellationToken ct) => Ok(await reader.ArchiveAsync(ct));
 
     [HttpGet("years")]
     public async Task<IActionResult> Years(CancellationToken ct) => Ok(await reader.YearsAsync(ct));
