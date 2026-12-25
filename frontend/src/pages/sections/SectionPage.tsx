@@ -5,16 +5,19 @@ interface SectionPageProps {
   section: Section;
   children?: React.ReactNode;
   left?: React.ReactNode;
+  /** The framed video at the foot of the page. On by default wherever there is a left page. */
+  video?: boolean;
   filters?: React.ReactNode;
   wide?: boolean;
 }
 
 /** Every section opens with its title and the line that says what it is for. */
-export function SectionPage({ section, children, left, filters, wide }: SectionPageProps) {
+export function SectionPage({ section, children, left, video, filters, wide }: SectionPageProps) {
   return (
     <Notebook
       active={section.key}
       left={left}
+      video={video}
       wide={wide}
     >
       <header className="sec-head">

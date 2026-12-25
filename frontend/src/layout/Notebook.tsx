@@ -11,6 +11,8 @@ interface NotebookProps {
   active: SectionKey;
   children: ReactNode;
   left?: ReactNode;
+  /** The framed video at the foot of the page. On by default wherever there is a left page. */
+  video?: boolean;
   showRail?: boolean;
   /** One page across the whole notebook. The tree needs the room; a spine would cut it in half. */
   wide?: boolean;
@@ -21,10 +23,11 @@ interface NotebookProps {
  * down the middle, and the section tabs sit on the left fore-edge. The bar above it is
  * the only chrome on the site: who you are, and one bell for everything worth knowing.
  */
-export function Notebook({ active, children, left, showRail = true, wide = false }: NotebookProps) {
+export function Notebook({ active, children, left, video, showRail = true, wide = false }: NotebookProps) {
   const { member, logout } = useAuth();
   // A phone hides the left page, so the framed video moves to the bottom of the page itself.
   const phone = useIsPhone();
+  const showVideo = video ?? Boolean(left);
 
   return (
     <div className="desk">
@@ -42,7 +45,7 @@ export function Notebook({ active, children, left, showRail = true, wide = false
           {showRail && <TabRail active={active} />}
           <section className={`page page--right${wide ? ' page--wide' : ''}`}>
             {children}
-            {phone && left ? <FramedVideo /> : null}
+            {(phone || wide) && showVideo ? <FramedVideo /> : null}
           </section>
           {!wide && (
             <>
@@ -55,7 +58,7 @@ export function Notebook({ active, children, left, showRail = true, wide = false
                     الصفحة التانية من الدفتر بتتنفّس: مفيش حاجة مستعجلة هنا.
                   </div>
                 )}
-                {!phone && left ? <FramedVideo /> : null}
+                {!phone && showVideo ? <FramedVideo /> : null}
               </section>
             </>
           )}

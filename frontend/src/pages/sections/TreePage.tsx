@@ -4,6 +4,7 @@ import { useAuth } from '../../auth/AuthContext';
 import { PersonPanel } from '../../components/tree/PersonPanel';
 import { TreeCanvas } from '../../components/tree/TreeCanvas';
 import { TreeImportPanel } from '../../components/tree/TreeImportPanel';
+import { FramedVideo } from '../../components/FramedVideo';
 import { buildLayout } from '../../components/tree/layout';
 import { SECTIONS } from '../../sections';
 import { SectionPage } from './SectionPage';
@@ -21,6 +22,7 @@ export function TreePage() {
   const [open, setOpen] = useState<PersonPage | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [importing, setImporting] = useState(false);
   const [form, setForm] = useState({ fullName: '', parentPersonId: '', relation: '', spouseName: '', gender: '' });
 
   const layout = useMemo(() => buildLayout(people), [people]);
@@ -111,7 +113,7 @@ export function TreePage() {
   }
 
   return (
-    <SectionPage section={section} wide>
+    <SectionPage section={section} wide video>
       <div className="tree-head">
         <span className="chip chip--gold">{people.length} شخص</span>
         <span className="chip">{layout.roots} فرع</span>
@@ -120,7 +122,7 @@ export function TreePage() {
       <div className="tree-tip">اسحب الشجرة · قرّب بإصبعين · دوس على أي وجه تفتح صفحته</div>
 
       {people.length === 0 ? (
-        <div className="card small">الشجرة فاضية. ابدأ بالجد، أو استورد الأسماء كلها مرة واحدة من تحت.</div>
+        <div className="card small">الشجرة فاضية. ابدأ بالجد، أو استورد الأسماء كلها مرة واحدة.</div>
       ) : (
         <TreeCanvas layout={layout} selectedId={open?.person.id ?? null} onSelect={select} />
       )}
@@ -151,7 +153,24 @@ export function TreePage() {
         </div>
       </form>
 
-      {isAdmin && <TreeImportPanel onImported={load} />}
+      {isAdmin && (
+        <div style={{ marginTop: 16 }}>
+          {importing ? (
+            <>
+              <TreeImportPanel onImported={load} />
+              <button className="btn btn--ghost" type="button" onClick={() => setImporting(false)} style={{ marginTop: 8 }}>
+                اقفل الاستيراد
+              </button>
+            </>
+          ) : (
+            <button className="btn btn--ghost" type="button" onClick={() => setImporting(true)}>
+              استيراد أسماء العيلة
+            </button>
+          )}
+        </div>
+      )}
+
+      <FramedVideo />
 
       {error && <div className="form-error">{error}</div>}
       {notice && <div className="form-ok">{notice}</div>}

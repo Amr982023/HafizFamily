@@ -1552,6 +1552,7 @@
   box-shadow: inset 0 0 0 1px rgba(150, 120, 70, 0.28), inset 0 8px 18px rgba(120, 95, 55, 0.18);
 }
 
+.framed__hide,
 .framed__sound {
   position: absolute;
   inset-block-end: 14px;
@@ -1569,8 +1570,46 @@
   cursor: pointer;
 }
 
+.framed__hide { inset-block-start: 14px; inset-block-end: auto; }
+
+.framed__hide:hover,
 .framed__sound:hover { background: rgba(24, 18, 12, 0.82); }
 .framed__sound.is-on { border-color: rgba(212, 175, 96, 0.85); color: #ffeec6; }
+
+/* Hidden: the frame is gone, the film is paused, and one quiet mark stays at the side. */
+.framed.is-hidden .framed__wood { display: none; }
+
+.framed.is-hidden {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+
+/* On the left page the mark waits at the top, where he will see it, not at the foot of a long page. */
+.page--left .framed.is-hidden {
+  order: -1;
+  margin-top: 0;
+  margin-bottom: 12px;
+}
+
+.framed__restore {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 1px solid rgba(120, 100, 70, 0.28);
+  background: rgba(255, 255, 255, 0.5);
+  color: rgba(70, 58, 40, 0.62);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.framed__restore:hover { background: rgba(255, 255, 255, 0.9); color: #4a3f2c; }
+
+/* A single wide page (the tree) does not need a frame as wide as the page. */
+.page--wide .framed { max-width: 620px; margin-inline: auto; }
+.page--wide .framed.is-hidden { max-width: 100%; }
 
 @media (max-width: 900px) {
   .framed { margin-top: 18px; }
