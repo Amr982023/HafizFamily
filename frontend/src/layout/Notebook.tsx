@@ -11,7 +11,10 @@ interface NotebookProps {
   active: SectionKey;
   children: ReactNode;
   left?: ReactNode;
-  /** The framed video at the foot of the page. On by default wherever there is a left page. */
+  /**
+   * The framed video at the foot of the page. On by default wherever there is a left page; a page
+   * that places its own frame passes `false` so exactly one appears.
+   */
   video?: boolean;
   showRail?: boolean;
   /** One page across the whole notebook. The tree needs the room; a spine would cut it in half. */
@@ -28,6 +31,7 @@ export function Notebook({ active, children, left, video, showRail = true, wide 
   // A phone hides the left page, so the framed video moves to the bottom of the page itself.
   const phone = useIsPhone();
   const showVideo = video ?? Boolean(left);
+  // A page that draws its own frame says so with video={false}; never two frames on one page.
 
   return (
     <div className="desk">

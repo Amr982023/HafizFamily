@@ -5,7 +5,11 @@ interface SectionPageProps {
   section: Section;
   children?: React.ReactNode;
   left?: React.ReactNode;
-  /** The framed video at the foot of the page. On by default wherever there is a left page. */
+  /**
+   * The framed video at the foot of the page: on by default wherever there is a left page, and on a
+   * single wide page when the page asks for it. Pass `false` when the page places its own frame, so
+   * the layout does not add a second one.
+   */
   video?: boolean;
   filters?: React.ReactNode;
   wide?: boolean;

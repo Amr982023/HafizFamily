@@ -113,7 +113,9 @@ export function TreePage() {
   }
 
   return (
-    <SectionPage section={section} wide video>
+    // The frame is placed by this page itself, below the importer button, so the layout
+    // must not add a second one.
+    <SectionPage section={section} wide video={false}>
       <div className="tree-head">
         <span className="chip chip--gold">{people.length} شخص</span>
         <span className="chip">{layout.roots} فرع</span>
