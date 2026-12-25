@@ -876,8 +876,19 @@
 .sec-sub { font-family: var(--font-body, inherit); font-size: var(--text-small); color: rgba(60, 50, 35, 0.62); max-width: 58ch; margin-top: 6px; }
 
 /* Content blocks: a hairline between things instead of a box around everything. */
-.post { padding: var(--space-3) 0; border-bottom: 1px solid rgba(120, 100, 70, 0.16); }
-.post:last-child { border-bottom: 0; }
+/* A post is a card lying on the page, not a band of the page itself: brighter paper than the
+   sheet under it, a warm hairline, and a shadow that lifts it off the ruled page. */
+.post {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid rgba(120, 100, 70, 0.26);
+  border-radius: 14px;
+  background: linear-gradient(180deg, #fffdf8 0%, #fdf7ea 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 1px 1px rgba(60, 40, 20, 0.08),
+    0 12px 20px -12px rgba(60, 40, 20, 0.45);
+}
+.post + .post { margin-top: var(--space-4); }
 .post__head { display: flex; align-items: baseline; gap: var(--space-2); }
 .post__author { font-family: var(--font-display); font-weight: 700; font-size: 16px; }
 .post__body { margin-top: 6px; font-size: var(--text-body); line-height: var(--line-body); }
