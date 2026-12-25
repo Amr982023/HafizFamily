@@ -58,12 +58,12 @@ public sealed class TreeWriteHandler(IAppDbContext db, IClock clock)
         return Result<Guid>.Ok(person.Id);
     }
 
-    public async Task<Result<bool>> UpdateAsync(Guid id, string? relation, string? city, string? note, int? deathYear,
-        Guid? photoImageId, string? spouseName, PersonGender? gender, CancellationToken ct)
+    /// <summary>A save carries only what it changed; the rest of the person is left alone.</summary>
+    public async Task<Result<bool>> UpdateAsync(Guid id, PersonEdit edit, CancellationToken ct)
     {
         var person = await db.People.FirstOrDefaultAsync(p => p.Id == id, ct);
         if (person is null) return Result<bool>.Fail("person.not_found", "الشخص مش موجود.");
-        person.Update(relation, city, note, deathYear, photoImageId, spouseName, gender);
+        person.Apply(edit);
         await db.SaveChangesAsync(ct);
         return Result<bool>.Ok(true);
     }

@@ -123,7 +123,7 @@ function SpouseField({ value, onSave, gender, onGender }: {
 
   return (
     <form onSubmit={save}>
-      <div className="tiny">الجنس — بيتحكم في «زوجته» ولا «زوجها»</div>
+      <div className="tiny">الجنس</div>
       <select
         className="person__input"
         style={{ width: '100%', marginTop: 5, height: 34 }}

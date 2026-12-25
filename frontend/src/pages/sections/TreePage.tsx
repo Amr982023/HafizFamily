@@ -10,6 +10,9 @@ import { SectionPage } from './SectionPage';
 
 const section = SECTIONS.find((s) => s.key === 'tree')!;
 
+/** The person fields the panel saves on their own, without touching the rest. */
+type PersonPatch = { photoImageId?: string | null; spouseName?: string | null; gender?: 'Male' | 'Female' | null };
+
 export function TreePage() {
   const { member } = useAuth();
   const isAdmin = member?.role === 'Admin';
@@ -43,38 +46,36 @@ export function TreePage() {
     }
   }
 
-  async function setPhoto(imageId: string | null) {
+  /**
+   * A save sends only the field it changes, then reads the person back. If the value did not
+   * stick, say so: a save that silently does nothing is worse than one that fails.
+   */
+  async function savePerson(
+    patch: PersonPatch,
+    took: (person: Person) => boolean,
+    failure: string,
+  ) {
     if (!open) return;
+    const id = open.person.id;
     try {
-      await tree.update(open.person.id, { photoImageId: imageId });
+      await tree.update(id, patch);
       await load();
-      setOpen(await tree.person(open.person.id));
+      const fresh = await tree.person(id);
+      setOpen(fresh);
+      setError(took(fresh.person) ? null : 'التغيير مش راضي يتحفظ على السيرفر.');
     } catch {
-      setError('الصورة مش راضية تتسجل.');
+      setError(failure);
     }
   }
 
-  async function setSpouse(name: string | null) {
-    if (!open) return;
-    try {
-      await tree.update(open.person.id, { spouseName: name });
-      await load();
-      setOpen(await tree.person(open.person.id));
-    } catch {
-      setError('اسم الزوج/الزوجة مش راضي يتسجل.');
-    }
-  }
+  const setPhoto = (imageId: string | null) =>
+    savePerson({ photoImageId: imageId }, (person) => (person.photoImageId ?? '') === (imageId ?? ''), 'الصورة مش راضية تتسجل.');
 
-  async function setGender(gender: 'Male' | 'Female' | null) {
-    if (!open) return;
-    try {
-      await tree.update(open.person.id, { gender });
-      await load();
-      setOpen(await tree.person(open.person.id));
-    } catch {
-      setError('الجنس مش راضي يتسجل.');
-    }
-  }
+  const setGender = (gender: 'Male' | 'Female' | null) =>
+    savePerson({ gender }, (person) => person.gender === gender, 'الجنس مش راضي يتسجل.');
+
+  const setSpouse = (name: string | null) =>
+    savePerson({ spouseName: name }, (person) => (person.spouseName ?? '') === (name ?? ''), 'اسم الزوج/الزوجة مش راضي يتسجل.');
 
   async function add(event: React.FormEvent) {
     event.preventDefault();

@@ -102,11 +102,18 @@ app.UseAuthorization();
 app.MapControllers();
 app.MapHealthChecks("/health");
 
-// The single admin is created once, from configuration, and never through the site.
+// Both databases are brought up before anything writes to them, then the single admin is
+// created once, from configuration, and never through the site.
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     await db.Database.MigrateAsync();
+
+    // The image store writes into its own database. Leaving it behind loses every upload,
+    // and a photo that never lands looks exactly like a save that did not stick.
+    var images = scope.ServiceProvider.GetRequiredService<ImagesDbContext>();
+    await images.Database.MigrateAsync();
+
     await AdminSeeder.SeedAsync(db, scope.ServiceProvider.GetRequiredService<IPasswordHasher>(),
         app.Configuration, scope.ServiceProvider.GetRequiredService<IClock>());
 }

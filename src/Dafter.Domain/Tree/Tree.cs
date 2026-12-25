@@ -54,6 +54,18 @@ public sealed class Person
         Gender = gender;
     }
 
+    /// <summary>Applies only the fields the save carried. Everything else stays as it was.</summary>
+    public void Apply(PersonEdit edit)
+    {
+        if (edit.HasRelation) Relation = edit.Relation;
+        if (edit.HasCity) City = edit.City;
+        if (edit.HasNote) Note = edit.Note;
+        if (edit.HasDeathYear) DeathYear = edit.DeathYear;
+        if (edit.HasPhotoImageId) PhotoImageId = edit.PhotoImageId;
+        if (edit.HasSpouseName) SpouseName = edit.SpouseName;
+        if (edit.HasGender) Gender = edit.Gender;
+    }
+
     /// <summary>Corrects every field at once, the name and the parent included. Used by the bulk import.</summary>
     public void Edit(string fullName, Guid? parentPersonId, int? birthYear, int? deathYear,
         string? relation, string? spouseName, PersonGender? gender, string? city, string? note,
@@ -73,6 +85,17 @@ public sealed class Person
         MemberId = memberId;
     }
 }
+
+/// <summary>What a save actually sent. A field that is not in it keeps the value the site has,
+/// so saving a photo cannot quietly wipe a relation, a spouse or a gender.</summary>
+public sealed record PersonEdit(
+    bool HasRelation, string? Relation,
+    bool HasCity, string? City,
+    bool HasNote, string? Note,
+    bool HasDeathYear, int? DeathYear,
+    bool HasPhotoImageId, Guid? PhotoImageId,
+    bool HasSpouseName, string? SpouseName,
+    bool HasGender, PersonGender? Gender);
 
 /// <summary>A member's proposal, waiting for the admin. Never applied directly.</summary>
 public sealed class TreeSuggestion

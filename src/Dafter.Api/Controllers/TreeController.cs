@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Dafter.Application.Tree;
 using Dafter.Domain.Tree;
 using Microsoft.AspNetCore.Authorization;
@@ -24,10 +25,41 @@ public sealed class TreeController(TreeReader reader, TreeWriteHandler write, Tr
     public async Task<IActionResult> Add([FromBody] PersonRequest request, CancellationToken ct) =>
         CreatedFrom(await write.AddAsync(request.FullName, request.ParentPersonId, request.MemberId, request.BirthYear, request.Relation, request.City, request.SpouseName, request.Gender, ct), "/api/tree");
 
+    /// <summary>
+    /// A save carries only the fields it means to change: the body is read as it arrived, so a
+    /// photo save cannot blank the spouse, and a gender save cannot blank the photo.
+    /// </summary>
     [HttpPut("{id:guid}")]
     [Authorize(Policy = "Admin")]
-    public async Task<IActionResult> Update(Guid id, [FromBody] PersonUpdate request, CancellationToken ct) =>
-        FromResult(await write.UpdateAsync(id, request.Relation, request.City, request.Note, request.DeathYear, request.PhotoImageId, request.SpouseName, request.Gender, ct));
+    public async Task<IActionResult> Update(Guid id, [FromBody] Dictionary<string, JsonElement> body, CancellationToken ct) =>
+        FromResult(await write.UpdateAsync(id, EditFrom(body), ct));
+
+    private static PersonEdit EditFrom(Dictionary<string, JsonElement> body)
+    {
+        var fields = new Dictionary<string, JsonElement>(body, StringComparer.OrdinalIgnoreCase);
+        return new PersonEdit(
+            fields.ContainsKey("relation"), Text(fields, "relation"),
+            fields.ContainsKey("city"), Text(fields, "city"),
+            fields.ContainsKey("note"), Text(fields, "note"),
+            fields.ContainsKey("deathYear"), Number(fields, "deathYear"),
+            fields.ContainsKey("photoImageId"), ImageId(fields, "photoImageId"),
+            fields.ContainsKey("spouseName"), Text(fields, "spouseName"),
+            fields.ContainsKey("gender"), Gender(fields, "gender"));
+    }
+
+    private static string? Text(Dictionary<string, JsonElement> fields, string name) =>
+        fields.TryGetValue(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+
+    private static int? Number(Dictionary<string, JsonElement> fields, string name) =>
+        fields.TryGetValue(name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var number)
+            ? number
+            : null;
+
+    private static Guid? ImageId(Dictionary<string, JsonElement> fields, string name) =>
+        Guid.TryParse(Text(fields, name), out var id) ? id : null;
+
+    private static PersonGender? Gender(Dictionary<string, JsonElement> fields, string name) =>
+        Enum.TryParse<PersonGender>(Text(fields, name), true, out var gender) ? gender : null;
 
     [HttpPost("suggestions")]
     public async Task<IActionResult> Suggest([FromBody] PersonRequest request, CancellationToken ct) =>
@@ -59,4 +91,3 @@ public sealed class TreeController(TreeReader reader, TreeWriteHandler write, Tr
 }
 
 public sealed record PersonRequest(string FullName, Guid? ParentPersonId, Guid? MemberId, int? BirthYear, string? Relation, string? City, string? SpouseName, PersonGender? Gender);
-public sealed record PersonUpdate(string? Relation, string? City, string? Note, int? DeathYear, Guid? PhotoImageId, string? SpouseName, PersonGender? Gender);
