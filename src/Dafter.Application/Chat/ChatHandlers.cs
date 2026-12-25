@@ -63,7 +63,7 @@ public sealed class SendMessageHandler(IAppDbContext db, IClock clock)
                 var sender = await db.Members.Where(m => m.Id == authorId).Select(m => m.FullName).FirstOrDefaultAsync(ct) ?? "";
                 Dafter.Application.Notifications.Notifier.ToOne(db, clock, replied.AuthorId,
                     Dafter.Domain.Notifications.NotificationKind.ChatReply, "chat",
-                    $"{sender} رد عليك في الكلام",
+                    $"{sender} رد عليك في الدردشة",
                     message.Body.Length > 120 ? message.Body[..120] : message.Body, message.Id);
                 await db.SaveChangesAsync(ct);
             }

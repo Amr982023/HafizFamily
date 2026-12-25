@@ -49,7 +49,7 @@ public sealed class CreatePostHandler(IAppDbContext db, Dafter.Application.Abstr
     public async Task<Result<Guid>> HandleAsync(Guid authorId, CreatePostRequest request, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(request.Body)) return Result<Guid>.Fail("post.empty", "اكتب حاجة الأول.");
-        if (request.Body.Length > 4000) return Result<Guid>.Fail("post.too_long", "الكلام طويل أوي.");
+        if (request.Body.Length > 4000) return Result<Guid>.Fail("post.too_long", "المنشور طويل أوي.");
 
         var post = new Post(Guid.NewGuid(), authorId, request.Body, clock.UtcNow);
         db.Posts.Add(post);

@@ -100,7 +100,7 @@ export function ChatPage() {
     >
       <div className="chat">
         <div className="chat__list" ref={listRef}>
-          {messages.length === 0 && <div className="small">مفيش رسايل لسه. ابدأ الكلام.</div>}
+          {messages.length === 0 && <div className="small">مفيش رسايل لسه. ابدأ الدردشة.</div>}
           {grouped.map((group) => (
             <div key={group.day}>
               <div className="chat__day"><span>{group.day}</span></div>

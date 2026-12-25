@@ -29,7 +29,7 @@ export const SECTIONS: Section[] = [
     icon: 'M4 4h16v16H4ZM9 9.5a1.6 1.6 0 1 0 0-.1M5 17l4.5-4.5L14 17',
   },
   {
-    key: 'chat', label: 'الكلام', path: '/chat', colour: 'var(--tab-chat)',
+    key: 'chat', label: 'الدردشة', path: '/chat', colour: 'var(--tab-chat)',
     description: 'كلام العيلة اليومي. رد، وتفاعل، وامسح رسالتك في أول ٥ دقايق — وبعدها تفضل في مكانها.',
     icon: 'M20 12a7.5 7.5 0 0 1-11 6.7L4.5 20l1.3-4.3A7.5 7.5 0 1 1 20 12Z',
   },

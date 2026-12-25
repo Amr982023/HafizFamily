@@ -43,7 +43,7 @@ const routes: Array<[RegExp, unknown]> = [
   [/\/api\/notifications/, {
     unread: 3,
     items: [
-      { id: 'n1', kind: 'ChatReply', section: 'chat', title: 'هدى ردّت عليك في الكلام', body: 'أنا جاية، وهجيب معايا الحلو.', targetId: 'c1', createdAt: now, unread: true },
+      { id: 'n1', kind: 'ChatReply', section: 'chat', title: 'هدى ردّت عليك في الدردشة', body: 'أنا جاية، وهجيب معايا الحلو.', targetId: 'c1', createdAt: now, unread: true },
       { id: 'n2', kind: 'EventNew', section: 'calendar', title: 'مناسبة جديدة: لمّة الشهر', body: '٢٦ ديسمبر · بيت عم محمود', targetId: 'e1', createdAt: now, unread: true },
       { id: 'n3', kind: 'MemberPending', section: 'admin', title: 'يوسف محمود مستني تفعيل', body: 'youssef@dafter.local', targetId: 'm9', createdAt: now, unread: true },
       { id: 'n4', kind: 'MemoryNew', section: 'memories', title: 'ذكرى جديدة: أول لمّة في بيت الجد', body: 'سنة ١٩٨٧', targetId: 'mm1', createdAt: now, unread: false },

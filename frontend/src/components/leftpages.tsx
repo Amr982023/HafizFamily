@@ -231,19 +231,15 @@ export function BookLeft() {
   );
 }
 
-/** الكلام: who is actually talking. */
+/** الدردشة: who is actually talking. */
 export function ChatLeft() {
   const messages = useLoad(() => chat.list(), []);
   const names = Array.from(new Set(messages.map((m) => m.authorName)));
   return (
     <div>
-      <Heading note="اللي بيكتب هنا">في الكلام دلوقتي</Heading>
+      <Heading note="اللي بيكتب هنا">في الدردشة دلوقتي</Heading>
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
         {names.map((name) => <span key={name} className="chip">{name}</span>)}
-      </div>
-      <Heading>قواعد الكلام</Heading>
-      <div className="small" style={{ lineHeight: 2 }}>
-        رسالتك تتمسح في أول ٥ دقايق وبعدها تفضل. الأدمن بس اللي يقدر يمسح رسالة حد تاني، وكل مسح بيتسجل.
       </div>
     </div>
   );
