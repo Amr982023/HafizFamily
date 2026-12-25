@@ -27,7 +27,7 @@ export function FeedPage() {
     try {
       setItems(await posts.list(20, filter));
     } catch {
-      setError('مش قادرين نجيب البوستات دلوقتي.');
+      setError('مش قادرين نجيب المنشورات دلوقتي.');
     }
   }
 
@@ -47,7 +47,7 @@ export function FeedPage() {
       setImages([]);
       await load();
     } catch {
-      setError('البوست مطلعش. جرّب تاني.');
+      setError('المنشور مطلعش. جرّب تاني.');
     } finally {
       setBusy(false);
     }
@@ -80,13 +80,13 @@ export function FeedPage() {
       {error && <div className="form-error">{error}</div>}
 
       <div style={{ marginTop: 14 }}>
-        {items.length === 0 && <div className="small">لسه مفيش كلام هنا. أول بوست يبقى منك.</div>}
+        {items.length === 0 && <div className="small">لسه مفيش كلام هنا. أول منشور يبقى منك.</div>}
         {items.map((post) => (
           <article key={post.id} className="post">
             <div className="post__head">
               <div className="post__author">{post.authorName}</div>
               <div className="tiny">{when(post.createdAt)}</div>
-              {post.mine && <span className="chip">بوستك</span>}
+              {post.mine && <span className="chip">منشورك</span>}
             </div>
             <p className="post__body">{post.body}</p>
             {post.imageIds.length > 0 && (

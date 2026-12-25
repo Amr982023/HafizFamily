@@ -86,8 +86,8 @@ public sealed class DeletePostHandler(IAppDbContext db, Dafter.Application.Abstr
     public async Task<Result<bool>> HandleAsync(Guid actorId, bool isAdmin, Guid postId, CancellationToken ct)
     {
         var post = await db.Posts.FirstOrDefaultAsync(p => p.Id == postId, ct);
-        if (post is null) return Result<bool>.Fail("post.not_found", "البوست مش موجود.");
-        if (!isAdmin && post.AuthorId != actorId) return Result<bool>.Fail("post.forbidden", "ده مش بوستك.");
+        if (post is null) return Result<bool>.Fail("post.not_found", "المنشور مش موجود.");
+        if (!isAdmin && post.AuthorId != actorId) return Result<bool>.Fail("post.forbidden", "ده مش منشورك.");
 
         post.Delete(clock.UtcNow);
         await db.SaveChangesAsync(ct);

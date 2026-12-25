@@ -37,6 +37,7 @@ const routes: Array<[RegExp, unknown]> = [
   [/\/api\/posts/, [
     { id: 'a1', authorId: 'm1', authorName: 'محمود عبد الحفيظ', body: 'اللمة عندنا الجمعة الجاية بعد المغرب في بيتنا. كل واحد يجيب معاه حاجة، واللي عنده صور قديمة يجيبها.', createdAt: now, imageIds: [], reactions: 12, comments: 3, mine: false, likedByMe: false },
     { id: 'a2', authorId: 'm2', authorName: 'هدى', body: 'مبروك لمريم، نجحت ودخلت هندسة. عقبال كل ولاد العيلة.', createdAt: now, imageIds: [], reactions: 9, comments: 2, mine: false, likedByMe: true },
+    { id: 'a3', authorId: 'demo', authorName: 'أمين العيلة', body: 'الصور القديمة اللي كانت في الدرج حطيتها في الذكريات. اللي عنده صورة زيادة يبعتها.', createdAt: now, imageIds: [], reactions: 4, comments: 0, mine: true, likedByMe: false },
   ]],
   [/\/api\/admin\/pending/, []],
   [/\/api\/book\/[0-9]+\/summary/, { year: 2026, members: 12, memories: 5, photos: 14, dishes: 9, events: 6 }],
