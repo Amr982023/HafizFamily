@@ -429,7 +429,6 @@
     margin: 0;
   }
 
-  .page--left,
   .tabrail {
     display: none;
   }
@@ -444,6 +443,20 @@
   .page::after {
     inset-inline-end: 16px;
   }
+
+  /* Both pages stay on the phone. The spread stacks: the right page first, the rings, then the
+     left page under it, so the second page is readable instead of thrown away. */
+  .page--left {
+    display: block;
+    min-height: 0;
+    border-radius: 0;
+    box-shadow: none;
+    padding-top: 18px;
+    padding-bottom: 92px;
+    border-top: 1px dashed rgba(120, 100, 70, 0.28);
+  }
+
+  .page--left::after { display: none; }
 
   .cover {
     display: none;

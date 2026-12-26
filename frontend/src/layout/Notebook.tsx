@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { FramedVideo } from '../components/FramedVideo';
 import { NotificationBell } from '../components/NotificationBell';
-import { useIsPhone } from '../hooks/useIsPhone';
 import type { SectionKey } from '../sections';
 import { BottomBar, TabRail } from './TabRail';
 
@@ -28,8 +27,8 @@ interface NotebookProps {
  */
 export function Notebook({ active, children, left, video, showRail = true, wide = false }: NotebookProps) {
   const { member, logout } = useAuth();
-  // A phone hides the left page, so the framed video moves to the bottom of the page itself.
-  const phone = useIsPhone();
+  // The framed video sits at the foot of the left page. A wide page has no left page, so there it
+  // goes to the foot of the one page.
   const showVideo = video ?? Boolean(left);
   // A page that draws its own frame says so with video={false}; never two frames on one page.
 
@@ -49,7 +48,7 @@ export function Notebook({ active, children, left, video, showRail = true, wide 
           {showRail && <TabRail active={active} />}
           <section className={`page page--right${wide ? ' page--wide' : ''}`}>
             {children}
-            {(phone || wide) && showVideo ? <FramedVideo /> : null}
+            {wide && showVideo ? <FramedVideo /> : null}
           </section>
           {!wide && (
             <>
@@ -62,7 +61,7 @@ export function Notebook({ active, children, left, video, showRail = true, wide 
                     الصفحة التانية من الدفتر بتتنفّس: مفيش حاجة مستعجلة هنا.
                   </div>
                 )}
-                {!phone && showVideo ? <FramedVideo /> : null}
+                {showVideo ? <FramedVideo /> : null}
               </section>
             </>
           )}
