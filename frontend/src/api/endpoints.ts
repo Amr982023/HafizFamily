@@ -139,6 +139,9 @@ export const memories = {
   /** The writer of the memory, or the admin. The photo set sent replaces the old one. */
   update: (id: string, payload: { year: number; month?: number | null; day?: number | null; title: string; body: string; imageIds: string[]; coverImageId?: string | null }) =>
     request<boolean>(`/api/memories/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
+  /** Anyone in the family can put more photos on a memory; the words stay with the writer. */
+  addImages: (id: string, imageIds: string[]) =>
+    request<boolean>(`/api/memories/${id}/images`, { method: 'POST', body: JSON.stringify({ imageIds }) }),
   games: () => request<Game[]>('/api/memories/games'),
   openGame: (imageId: string, hint?: string) =>
     request<string>('/api/memories/games', { method: 'POST', body: JSON.stringify({ imageId, hint }) }),

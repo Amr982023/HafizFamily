@@ -126,6 +126,34 @@ public sealed class MemoriesService(IUnitOfWork unitOfWork, IClock clock) : IMem
         return Result<bool>.Ok(true);
     }
 
+    public async Task<Result<bool>> AddImagesAsync(Guid memoryId, IReadOnlyList<Guid> imageIds, CancellationToken ct)
+    {
+        var memory = await unitOfWork.Memories.FindMemoryAsync(memoryId, ct);
+        if (memory is null) return Result<bool>.Fail("memory.not_found", "الذكرى مش موجودة.");
+
+        var wanted = (imageIds ?? []).Where(id => id != Guid.Empty).Distinct().ToList();
+        if (wanted.Count == 0) return Result<bool>.Fail("memory.no_images", "اختار صورة الأول.");
+
+        var current = await unitOfWork.Memories.ImagesAsync(memoryId, ct);
+        var have = current.Select(row => row.ImageId).ToHashSet();
+        // The shelf holds twenty photos to a memory; a photo already on it is not added twice.
+        var fresh = wanted.Where(id => !have.Contains(id)).Take(Math.Max(0, 20 - current.Count)).ToList();
+        if (fresh.Count == 0) return Result<bool>.Ok(true);
+
+        var position = current.Count == 0 ? 0 : current.Max(row => row.Position) + 1;
+        var added = fresh.Select((imageId, index) => new MemoryImage
+        {
+            Id = Guid.NewGuid(), MemoryId = memoryId, ImageId = imageId, Position = position + index
+        }).ToList();
+        await unitOfWork.Memories.AddImagesAsync(added, ct);
+
+        // A memory that had no photos takes the first one added as its cover on the shelf.
+        if (memory.CoverImageId is null) memory.SetCover(fresh[0]);
+        unitOfWork.Memories.Update(memory);
+        await unitOfWork.SaveChangesAsync(ct);
+        return Result<bool>.Ok(true);
+    }
+
     public async Task<Result<Guid>> OpenGameAsync(Guid authorId, Guid imageId, string? hint, CancellationToken ct)
     {
         var game = new GuessGame(Guid.NewGuid(), imageId, hint, authorId, clock.UtcNow);

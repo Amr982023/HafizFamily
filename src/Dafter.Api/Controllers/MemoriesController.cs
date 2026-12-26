@@ -28,6 +28,11 @@ public sealed class MemoriesController(IMemoriesService memories) : ApiControlle
     public async Task<IActionResult> Edit(Guid id, [FromBody] MemoryRequest request, CancellationToken ct) =>
         FromResult(await memories.EditAsync(MemberId, IsAdmin, id, request.Year, request.Month, request.Day, request.Title, request.Body, request.ImageIds, request.CoverImageId, ct));
 
+    /// <summary>Anyone in the family can put more photos on a memory; the words stay with the writer.</summary>
+    [HttpPost("{id:guid}/images")]
+    public async Task<IActionResult> AddImages(Guid id, [FromBody] AddMemoryImagesRequest request, CancellationToken ct) =>
+        FromResult(await memories.AddImagesAsync(id, request.ImageIds, ct));
+
     [HttpGet("games")]
     public async Task<IActionResult> Games(CancellationToken ct) => Ok(await memories.GamesAsync(MemberId, ct));
 
@@ -53,6 +58,7 @@ public sealed class MemoriesController(IMemoriesService memories) : ApiControlle
 
 public sealed record MemoryRequest(int Year, int? Month, int? Day, string Title, string Body,
     IReadOnlyList<Guid>? ImageIds, Guid? CoverImageId = null);
+public sealed record AddMemoryImagesRequest(IReadOnlyList<Guid> ImageIds);
 public sealed record GameRequest(Guid ImageId, string? Hint);
 public sealed record GuessRequest(string Text);
 public sealed record StoryRequest(string WeekKey, string Title, Guid AudioId, int DurationSeconds);

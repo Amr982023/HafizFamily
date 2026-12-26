@@ -28,6 +28,9 @@ public interface IMemoriesService
     Task<Result<bool>> EditAsync(Guid actorId, bool isAdmin, Guid memoryId, int year, int? month, int? day,
         string title, string body, IReadOnlyList<Guid>? imageIds, Guid? coverImageId, CancellationToken ct);
 
+    /// <summary>Anyone in the family may put more photos on a memory. The words stay with the writer.</summary>
+    Task<Result<bool>> AddImagesAsync(Guid memoryId, IReadOnlyList<Guid> imageIds, CancellationToken ct);
+
     Task<Result<Guid>> OpenGameAsync(Guid authorId, Guid imageId, string? hint, CancellationToken ct);
 
     Task<Result<bool>> GuessAsync(Guid memberId, Guid gameId, string text, CancellationToken ct);

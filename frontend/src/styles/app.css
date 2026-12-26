@@ -1718,3 +1718,18 @@ select { color-scheme: light; }
 .picker__item:hover { background: rgba(196, 154, 78, 0.16); }
 .picker__item.is-on { background: rgba(196, 154, 78, 0.26); color: #6b4f1e; font-weight: 700; }
 .picker__empty { padding: 8px 10px; font-size: 12px; color: #6e6455; }
+
+/* Adding photos to a memory: open to the whole family, so the panel stays plain and says so. */
+.memo-add-photos {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px dashed rgba(120, 100, 70, 0.4);
+  border-radius: 10px;
+  background: rgba(255, 253, 246, 0.7);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.memo-add-photos__row { display: flex; flex-wrap: wrap; gap: 8px; }
+.memo-add-photos__actions { display: flex; justify-content: flex-start; }

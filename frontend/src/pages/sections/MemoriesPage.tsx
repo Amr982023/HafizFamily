@@ -28,6 +28,10 @@ export function MemoriesPage() {
   const [images, setImages] = useState<string[]>([]);
   const [guess, setGuess] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
+  // Adding photos is open to the whole family, not only the memory's writer.
+  const [addingPhotos, setAddingPhotos] = useState(false);
+  const [newPhotos, setNewPhotos] = useState<string[]>([]);
+  const [addingPhotosBusy, setAddingPhotosBusy] = useState(false);
   // A memory opens at the top of the notebook: the card you tapped may be far down the page, and
   // the opened memory starts at its first line, not wherever you happened to be scrolled.
   useEffect(() => {
@@ -115,14 +119,37 @@ export function MemoriesPage() {
     }
   }
 
+  async function saveNewPhotos() {
+    if (!opened || newPhotos.length === 0) return;
+    setAddingPhotosBusy(true);
+    setError(null);
+    try {
+      await memories.addImages(opened.id, newPhotos);
+      setNewPhotos([]);
+      setAddingPhotos(false);
+      await load();
+    } catch {
+      setError('الصور مش راضية تتضاف. جرّب تاني.');
+    } finally {
+      setAddingPhotosBusy(false);
+    }
+  }
+
   return (
     <SectionPage section={section} left={<MemoriesLeft refreshKey={yearsVersion} />}>
       {opened ? (
         <div>
           <div className="memo-bar">
-            <button className="btn btn--ghost" onClick={() => { setOpen(null); setEditing(false); }}>→ رجوع لرفّ الذكريات</button>
+            <button className="btn btn--ghost" onClick={() => {
+              setOpen(null); setEditing(false); setAddingPhotos(false); setNewPhotos([]);
+            }}>→ رجوع لرفّ الذكريات</button>
             {(opened.mine || isAdmin) && !editing && (
               <button className="btn btn--ghost" onClick={() => startEdit(opened)}>تعديل الذكرى</button>
+            )}
+            {!editing && (
+              <button className="btn btn--ghost" onClick={() => setAddingPhotos((open) => !open)}>
+                {addingPhotos ? 'إلغاء الصور' : 'أضف صور'}
+              </button>
             )}
           </div>
 
@@ -188,6 +215,34 @@ export function MemoriesPage() {
                 <h2 className="memo-page__title">{opened.title}</h2>
               </div>
               <Gallery imageIds={opened.imageIds} />
+              {addingPhotos && (
+                <div className="memo-add-photos">
+                  <div className="tiny">
+                    أي حد في العيلة يقدر يضيف صور للذكرى دي. الكلام بيفضل لصاحبها.
+                  </div>
+                  <ImagePicker value={newPhotos} onChange={setNewPhotos} multiple
+                    max={Math.max(1, 20 - opened.imageIds.length)} label="صور" />
+                  {newPhotos.length > 0 && (
+                    <div className="memo-add-photos__row">
+                      {newPhotos.map((id) => (
+                        <div key={id} className="cover-pick">
+                          <Photo imageId={id} size={96} />
+                          <div className="cover-pick__row">
+                            <button type="button" className="cover-pick__x" aria-label="شيل الصورة"
+                              onClick={() => setNewPhotos((current) => current.filter((x) => x !== id))}>×</button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <div className="memo-add-photos__actions">
+                    <button className="btn btn--gold" type="button" disabled={addingPhotosBusy || newPhotos.length === 0}
+                      onClick={() => void saveNewPhotos()}>
+                      {addingPhotosBusy ? 'بيضيف…' : `أضف الصور${newPhotos.length > 0 ? ` (${newPhotos.length})` : ''}`}
+                    </button>
+                  </div>
+                </div>
+              )}
               {opened.body && <p className="memo-page__body">{opened.body}</p>}
               <div className="tiny" style={{ marginTop: 8 }}>أضافها {opened.createdByName}</div>
               <Engagement target="memory" id={opened.id} likes={opened.likes} comments={opened.comments}
