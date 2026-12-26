@@ -412,9 +412,10 @@
     filter: none;
   }
 
-  /* Stacked: the binding turns into the row of rings across the top of the page. */
+  /* Stacked: the binding turns into a row of rings and sits between the two pages, so the page
+     break is visible instead of the left page reading as more of the right one. */
   .spine {
-    order: -1;
+    order: 0;
     width: 100%;
     height: 22px;
     flex-direction: row;
@@ -436,9 +437,11 @@
   .page {
     min-height: 100dvh;
     border-radius: 0;
-    padding-bottom: 92px;
+    padding-bottom: 24px;
     box-shadow: none;
   }
+
+  .notebook { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
 
   .page::after {
     inset-inline-end: 16px;
@@ -452,8 +455,7 @@
     border-radius: 0;
     box-shadow: none;
     padding-top: 18px;
-    padding-bottom: 92px;
-    border-top: 1px dashed rgba(120, 100, 70, 0.28);
+    padding-bottom: 24px;
   }
 
   .page--left::after { display: none; }
