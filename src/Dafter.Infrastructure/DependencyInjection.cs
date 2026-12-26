@@ -59,6 +59,9 @@ public static class DependencyInjection
         services.AddScoped<Dafter.Application.Engagement.EngagementHandler>();
         services.AddScoped<Dafter.Application.Engagement.MemberChoices>();
         services.AddScoped<Dafter.Application.Members.SetBirthdayHandler>();
+        services.AddScoped<Dafter.Application.Admin.AdminMembersReader>();
+        services.AddScoped<Dafter.Application.Admin.RemoveMemberHandler>();
+        services.AddScoped<Dafter.Application.Admin.DeactivateMemberHandler>();
         services.AddScoped<Dafter.Application.Feed.ReactHandler>();
         services.AddScoped<Dafter.Application.Feed.DeletePostHandler>();
 

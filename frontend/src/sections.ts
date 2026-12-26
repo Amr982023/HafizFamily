@@ -1,6 +1,6 @@
 export type SectionKey =
   | 'feed' | 'kitchen' | 'memories' | 'chat' | 'tree' | 'calendar'
-  | 'numbers' | 'trust' | 'map' | 'market' | 'book';
+  | 'numbers' | 'trust' | 'map' | 'market' | 'book' | 'admin';
 
 export interface Section {
   key: SectionKey;
@@ -9,6 +9,8 @@ export interface Section {
   colour: string;
   description: string;
   icon: string;
+  /** Only the admin sees this section, in the rail and on its route. */
+  adminOnly?: boolean;
 }
 
 /** The eleven tabs. Order is the order of the rail, right to left in the notebook. */
@@ -62,6 +64,11 @@ export const SECTIONS: Section[] = [
     key: 'market', label: 'السوق', path: '/market', colour: 'var(--tab-market)',
     description: 'حاجات للبيع أو للإعارة بين أفراد العيلة.',
     icon: 'M4 8h16l-1.3 11.2H5.3ZM8.6 8V6.4a3.4 3.4 0 0 1 6.8 0V8',
+  },
+  {
+    key: 'admin', label: 'الإدارة', path: '/admin', colour: 'var(--tab-admin)', adminOnly: true,
+    description: 'الطلبات المستنية على الباب، والأعضاء اللي جوه. الأدمن بس اللي بيشوف الصفحة دي.',
+    icon: 'M12 3.5 5 6.5v5c0 4 2.9 6.6 7 8 4.1-1.4 7-4 7-8v-5ZM9.4 12.2l1.9 1.9 3.5-3.6',
   },
   {
     key: 'book', label: 'الدفتر', path: '/book', colour: 'var(--tab-book)',

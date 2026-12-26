@@ -233,9 +233,16 @@ export const profile = {
   }) => request<unknown>('/api/profile', { method: 'PUT', body: JSON.stringify(payload) }),
 };
 
+export interface PendingMember { id: string; fullName: string; email: string; createdAt: string; emailVerified: boolean; }
+export interface ActiveMember { id: string; fullName: string; email: string; role: string; createdAt: string; activatedAt: string | null; }
+
 export const admin = {
-  pending: () => request<Array<{ id: string; fullName: string; email: string; createdAt: string }>>('/api/admin/members/pending'),
+  pending: () => request<PendingMember[]>('/api/admin/members/pending'),
+  members: () => request<ActiveMember[]>('/api/admin/members'),
   activate: (id: string) => request<unknown>(`/api/admin/members/${id}/activate`, { method: 'POST' }),
+  /** Deletes a request that wrote nothing, stops one that did; the answer says which happened. */
+  reject: (id: string) => request<{ removed: boolean; deactivated: boolean }>(`/api/admin/members/${id}/reject`, { method: 'POST' }),
+  deactivate: (id: string) => request<boolean>(`/api/admin/members/${id}/deactivate`, { method: 'POST' }),
 };
 
 export const book = {

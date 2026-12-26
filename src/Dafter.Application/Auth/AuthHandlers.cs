@@ -247,6 +247,11 @@ public sealed class ActivateMemberHandler(IAppDbContext db, IClock clock, ICache
         }
 
         await db.SaveChangesAsync(ct);
+
+        // The bell entry that said «مستني تفعيل» is done with, now that they are in.
+        await Dafter.Application.Admin.RemoveMemberHandler.ClearPendingNotificationsAsync(db, member.Id, ct);
+        await db.SaveChangesAsync(ct);
+
         await cache.RemoveAsync(CacheKeys.MemberProfile(member.Id), ct);
         return Result<MemberProfile>.Ok(AuthRules.ToProfile(member));
     }

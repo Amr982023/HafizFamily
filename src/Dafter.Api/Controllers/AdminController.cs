@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Dafter.Application.Admin;
 using Dafter.Application.Auth;
 using Dafter.Application.Common;
 using Dafter.Domain.Members;
@@ -11,17 +12,34 @@ namespace Dafter.Api.Controllers;
 [ApiController]
 [Route("api/admin")]
 [Authorize(Policy = "Admin")]
-public sealed class AdminController(IAppDbContext db, ActivateMemberHandler activate) : ControllerBase
+public sealed class AdminController(AdminMembersReader reader, ActivateMemberHandler activate,
+    RemoveMemberHandler remove, DeactivateMemberHandler deactivate) : ControllerBase
 {
+    /// <summary>Everyone waiting at the door, verified or not: the dashboard shows which is which.</summary>
     [HttpGet("members/pending")]
-    public async Task<IActionResult> Pending(CancellationToken ct)
+    public async Task<IActionResult> Pending(CancellationToken ct) => Ok(await reader.PendingAsync(ct));
+
+    /// <summary>Everyone who is in, with the day they were let in.</summary>
+    [HttpGet("members")]
+    public async Task<IActionResult> Active(CancellationToken ct) => Ok(await reader.ActiveAsync(ct));
+
+    /// <summary>Deletes a request that wrote nothing, stops one that did, and says which happened.</summary>
+    [HttpPost("members/{id:guid}/reject")]
+    public async Task<IActionResult> Reject(Guid id, CancellationToken ct)
     {
-        var pending = await db.Members
-            .Where(m => m.Status == MemberStatus.Inactive && m.EmailVerifiedAt != null)
-            .OrderBy(m => m.CreatedAt)
-            .Select(m => new { m.Id, m.FullName, m.Email, m.CreatedAt })
-            .ToListAsync(ct);
-        return Ok(pending);
+        var result = await remove.HandleAsync(id, ct);
+        return result.Match<IActionResult>(
+            Ok,
+            error => Problem(statusCode: StatusCodes.Status400BadRequest, title: error.Code, detail: error.Message));
+    }
+
+    [HttpPost("members/{id:guid}/deactivate")]
+    public async Task<IActionResult> Deactivate(Guid id, CancellationToken ct)
+    {
+        var result = await deactivate.HandleAsync(id, ct);
+        return result.Match<IActionResult>(
+            Ok,
+            error => Problem(statusCode: StatusCodes.Status400BadRequest, title: error.Code, detail: error.Message));
     }
 
     [HttpPost("members/{id:guid}/activate")]

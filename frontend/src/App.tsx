@@ -18,6 +18,7 @@ import { TrustPage } from './pages/sections/TrustPage';
 import { MapPage } from './pages/sections/MapPage';
 import { MarketPage } from './pages/sections/MarketPage';
 import { BookPage } from './pages/sections/BookPage';
+import { AdminPage } from './pages/sections/AdminPage';
 import { ProfilePage } from './pages/ProfilePage';
 
 const PAGES = {
@@ -32,6 +33,7 @@ const PAGES = {
   map: MapPage,
   market: MarketPage,
   book: BookPage,
+  admin: AdminPage,
 } as const;
 
 function Splash() {
@@ -46,6 +48,13 @@ function Protected({ children }: { children: React.ReactNode }) {
   const { member, loading } = useAuth();
   if (loading) return <Splash />;
   if (!member) return <Navigate to="/login" replace />;
+  return <>{children}</>;
+}
+
+/** The admin's own page: everyone else is sent back to the notebook, the route never renders. */
+function AdminOnly({ children }: { children: React.ReactNode }) {
+  const { member } = useAuth();
+  if (member?.role !== 'Admin') return <Navigate to="/" replace />;
   return <>{children}</>;
 }
 
@@ -96,7 +105,7 @@ export function App() {
               <Route
                 key={section.key}
                 path={section.path}
-                element={<Protected><Page /></Protected>}
+                element={<Protected>{section.adminOnly ? <AdminOnly><Page /></AdminOnly> : <Page />}</Protected>}
               />
             );
           })}

@@ -1,10 +1,13 @@
 import { NavLink } from 'react-router-dom';
+import { useAuth } from '../auth/AuthContext';
 import { SECTIONS, type SectionKey } from '../sections';
 
 export function TabRail({ active }: { active: SectionKey }) {
+  const { member } = useAuth();
+  const visible = SECTIONS.filter((section) => !section.adminOnly || member?.role === 'Admin');
   return (
     <nav className="tabrail" aria-label="أقسام الدفتر">
-      {SECTIONS.map((section) => (
+      {visible.map((section) => (
         <NavLink
           key={section.key}
           to={section.path}
@@ -24,9 +27,11 @@ export function TabRail({ active }: { active: SectionKey }) {
 }
 
 export function BottomBar({ active }: { active: SectionKey }) {
+  const { member } = useAuth();
+  const visible = SECTIONS.filter((section) => !section.adminOnly || member?.role === 'Admin');
   return (
     <nav className="bottombar" aria-label="أقسام الدفتر">
-      {SECTIONS.map((section) => (
+      {visible.map((section) => (
         <NavLink
           key={section.key}
           to={section.path}

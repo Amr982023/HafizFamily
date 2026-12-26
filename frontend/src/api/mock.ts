@@ -39,6 +39,18 @@ const memoryRows: DemoMemory[] = [
   { id: 'mm5', year: 2019, month: 8, day: null, title: 'فرح مريم', body: '', createdByName: 'كريم', imageIds: ['img-a'], createdAt: now, likes: 5, likedByMe: false, comments: 0, mine: true, coverImageId: 'img-a' },
 ];
 
+/** The demo's door and room: who is waiting to be let in, and who is already inside. */
+const pendingRows: Array<{ id: string; fullName: string; email: string; createdAt: string; emailVerified: boolean; hasContent: boolean }> = [
+  { id: 'm9', fullName: 'يوسف محمود', email: 'youssef@dafter.local', createdAt: '2026-12-23T10:00:00Z', emailVerified: true, hasContent: false },
+  { id: 'm10', fullName: 'نيرة سيد', email: 'nira@dafter.local', createdAt: '2026-12-24T18:30:00Z', emailVerified: false, hasContent: false },
+];
+
+const activeRows: Array<{ id: string; fullName: string; email: string; role: string; createdAt: string; activatedAt: string | null }> = [
+  { id: 'demo', fullName: 'أمين العيلة', email: 'demo@dafter.local', role: 'Admin', createdAt: '2026-01-04T09:00:00Z', activatedAt: '2026-01-04T09:00:00Z' },
+  { id: 'm1', fullName: 'محمود عبد الحفيظ', email: 'mahmoud@dafter.local', role: 'Member', createdAt: '2026-02-11T09:00:00Z', activatedAt: '2026-02-11T12:00:00Z' },
+  { id: 'm4', fullName: 'سعاد عبد الحفيظ', email: 'souad@dafter.local', role: 'Member', createdAt: '2026-03-02T09:00:00Z', activatedAt: '2026-03-03T08:00:00Z' },
+];
+
 /** The demo's members. Mutable, so setting a birthday from the calendar really lands. */
 const demoMembers: Array<{ id: string; name: string; birthDate: string | null }> = [
   { id: 'm1', name: 'محمود عبد الحفيظ', birthDate: '1952-03-08' },
@@ -149,6 +161,35 @@ export function installMockApi() {
         ? body.coverImageId
         : (row.imageIds[0] ?? null);
       return json(true);
+    }
+
+    // The admin dashboard: the door, the room, and the two buttons that move someone between them.
+    if (/\/api\/admin\/members\/pending$/.test(url)) {
+      return json(pendingRows.map(({ hasContent, ...row }) => { void hasContent; return row; }));
+    }
+
+    if (/\/api\/admin\/members$/.test(url)) return json(activeRows);
+
+    const adminAction = url.match(/\/api\/admin\/members\/([0-9a-z-]+)\/(activate|reject|deactivate)$/);
+    if (adminAction && (init?.method ?? 'GET').toUpperCase() === 'POST') {
+      const [, id, action] = adminAction;
+      const index = pendingRows.findIndex((row) => row.id === id);
+      if (action === 'activate' && index >= 0) {
+        const [row] = pendingRows.splice(index, 1);
+        activeRows.push({ id: row.id, fullName: row.fullName, email: row.email, role: 'Member', createdAt: row.createdAt, activatedAt: new Date().toISOString() });
+        return json({ id: row.id, fullName: row.fullName, email: row.email });
+      }
+      if (action === 'reject' && index >= 0) {
+        if (pendingRows[index].hasContent) return json({ removed: false, deactivated: true });
+        pendingRows.splice(index, 1);
+        return json({ removed: true, deactivated: false });
+      }
+      if (action === 'deactivate') {
+        const at = activeRows.findIndex((row) => row.id === id);
+        if (at >= 0 && activeRows[at].role !== 'Admin') activeRows.splice(at, 1);
+        return json(true);
+      }
+      return json(null);
     }
 
     // A birthday set from the calendar lands on the member, and the upcoming list follows it.
