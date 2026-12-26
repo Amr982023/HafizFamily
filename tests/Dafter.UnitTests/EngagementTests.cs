@@ -72,7 +72,7 @@ public sealed class EngagementTests
         await handler.AddCommentAsync(EngagementTarget.Memory, memory.Value, salma.Id, "الله", default);
         await handler.ToggleReactionAsync(EngagementTarget.Memory, memory.Value, salma.Id, "like", default);
 
-        var list = await new MemoryReader(db).ListAsync(salma.Id, 1998, default);
+        var list = await new MemoryReader(db).ListAsync(salma.Id, 1998, null, null, default);
         Assert.Single(list);
         Assert.Equal(1, list[0].Likes);
         Assert.Equal(1, list[0].Comments);
