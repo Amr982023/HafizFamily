@@ -6,13 +6,15 @@ using Dafter.Domain.Members;
 using Dafter.Domain.Notifications;
 using Microsoft.EntityFrameworkCore;
 
+using Dafter.Application.Admin.Interfaces;
+
 namespace Dafter.Application.Admin;
 
 /// <summary>
 /// Taking a request off the list. A member who wrote nothing is deleted with their session rows; a
 /// member who has content is only stopped, because their posts must keep their author.
 /// </summary>
-public sealed class RemoveMemberHandler(IAppDbContext db)
+public sealed class RemoveMemberHandler(IAppDbContext db) : IRemoveMemberHandler
 {
     public async Task<Result<RemovalResult>> HandleAsync(Guid memberId, CancellationToken ct)
     {

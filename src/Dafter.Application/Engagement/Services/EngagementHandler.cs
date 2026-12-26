@@ -3,9 +3,11 @@ using Dafter.Application.Common;
 using Dafter.Domain.Feed;
 using Microsoft.EntityFrameworkCore;
 
+using Dafter.Application.Engagement.Interfaces;
+
 namespace Dafter.Application.Engagement;
 
-public sealed class EngagementHandler(IAppDbContext db, IClock clock)
+public sealed class EngagementHandler(IAppDbContext db, IClock clock) : IEngagementHandler
 {
     public static ReactionTarget ToReaction(EngagementTarget target) => target switch
     {

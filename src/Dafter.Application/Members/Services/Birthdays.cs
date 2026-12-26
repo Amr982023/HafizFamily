@@ -2,6 +2,8 @@ using Dafter.Application.Abstractions;
 using Dafter.Application.Common;
 using Microsoft.EntityFrameworkCore;
 
+using Dafter.Application.Members.Interfaces;
+
 namespace Dafter.Application.Members;
 
 /// <summary>
@@ -9,7 +11,7 @@ namespace Dafter.Application.Members;
 /// profile page writes, so this never creates an event: the upcoming-birthdays list already reads it
 /// from the member and counts how many years they are turning.
 /// </summary>
-public sealed class SetBirthdayHandler(IAppDbContext db, IClock clock)
+public sealed class SetBirthdayHandler(IAppDbContext db, IClock clock) : ISetBirthdayHandler
 {
     public async Task<Result<DateOnly>> HandleAsync(Guid memberId, DateOnly? birthDate, CancellationToken ct)
     {

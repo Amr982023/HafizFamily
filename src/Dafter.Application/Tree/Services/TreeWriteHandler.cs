@@ -5,9 +5,11 @@ using Dafter.Application.Common;
 using Dafter.Domain.Tree;
 using Microsoft.EntityFrameworkCore;
 
+using Dafter.Application.Tree.Interfaces;
+
 namespace Dafter.Application.Tree;
 
-public sealed class TreeWriteHandler(IAppDbContext db, IClock clock)
+public sealed class TreeWriteHandler(IAppDbContext db, IClock clock) : ITreeWriteHandler
 {
     public async Task<Result<Guid>> AddAsync(string fullName, Guid? parentPersonId, Guid? memberId, int? birthYear,
         string? relation, string? city, string? spouseName, PersonGender? gender, CancellationToken ct)

@@ -2,11 +2,13 @@ using Dafter.Application.Kitchen;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
+using Dafter.Application.Kitchen.Interfaces;
+
 namespace Dafter.Api.Controllers;
 
 [Route("api/dishes")]
 [Authorize]
-public sealed class KitchenController(KitchenReader reader, KitchenArchive archive, AddDishHandler add, VoteDishHandler vote) : ApiControllerBase
+public sealed class KitchenController(IKitchenReader reader, IKitchenArchive archive, IAddDishHandler add, IVoteDishHandler vote) : ApiControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> List([FromQuery] string? week = null, [FromQuery] int? year = null,

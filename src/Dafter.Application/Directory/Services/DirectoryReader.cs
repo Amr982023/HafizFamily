@@ -3,9 +3,11 @@ using Dafter.Application.Common;
 using Dafter.Domain.Directory;
 using Microsoft.EntityFrameworkCore;
 
+using Dafter.Application.Directory.Interfaces;
+
 namespace Dafter.Application.Directory;
 
-public sealed class DirectoryReader(IAppDbContext db)
+public sealed class DirectoryReader(IAppDbContext db) : IDirectoryReader
 {
     public async Task<IReadOnlyList<TrustEntryDto>> TrustAsync(string? category, CancellationToken ct)
     {

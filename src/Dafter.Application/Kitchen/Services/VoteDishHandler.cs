@@ -3,9 +3,11 @@ using Dafter.Application.Common;
 using Dafter.Domain.Kitchen;
 using Microsoft.EntityFrameworkCore;
 
+using Dafter.Application.Kitchen.Interfaces;
+
 namespace Dafter.Application.Kitchen;
 
-public sealed class VoteDishHandler(IAppDbContext db, IClock clock)
+public sealed class VoteDishHandler(IAppDbContext db, IClock clock) : IVoteDishHandler
 {
     public async Task<Result<int>> HandleAsync(Guid memberId, Guid dishId, CancellationToken ct)
     {

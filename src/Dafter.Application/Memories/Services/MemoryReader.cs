@@ -3,9 +3,11 @@ using Dafter.Application.Common;
 using Dafter.Domain.Memories;
 using Microsoft.EntityFrameworkCore;
 
+using Dafter.Application.Memories.Interfaces;
+
 namespace Dafter.Application.Memories;
 
-public sealed class MemoryReader(IAppDbContext db)
+public sealed class MemoryReader(IAppDbContext db) : IMemoryReader
 {
     public async Task<IReadOnlyList<MemoryDto>> ListAsync(Guid viewerId, int? year, int? month, int? day, CancellationToken ct)
     {

@@ -6,10 +6,12 @@ using Dafter.Domain.Members;
 using Dafter.Domain.Notifications;
 using Microsoft.EntityFrameworkCore;
 
+using Dafter.Application.Admin.Interfaces;
+
 namespace Dafter.Application.Admin;
 
 /// <summary>Stopping an active member. The admin account cannot be stopped, and the domain says so.</summary>
-public sealed class DeactivateMemberHandler(IAppDbContext db, ICacheService cache)
+public sealed class DeactivateMemberHandler(IAppDbContext db, ICacheService cache) : IDeactivateMemberHandler
 {
     public async Task<Result<bool>> HandleAsync(Guid memberId, CancellationToken ct)
     {

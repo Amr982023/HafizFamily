@@ -5,9 +5,11 @@ using Dafter.Domain.Auth;
 using Dafter.Domain.Members;
 using Microsoft.EntityFrameworkCore;
 
+using Dafter.Application.Auth.Interfaces;
+
 namespace Dafter.Application.Auth;
 
-public sealed class VerifyEmailHandler(IAppDbContext db, IOtpService otp, IClock clock)
+public sealed class VerifyEmailHandler(IAppDbContext db, IOtpService otp, IClock clock) : IVerifyEmailHandler
 {
     public async Task<Result<MemberProfile>> HandleAsync(VerifyEmailRequest request, CancellationToken ct)
     {

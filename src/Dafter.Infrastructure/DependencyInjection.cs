@@ -10,6 +10,36 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
+using Dafter.Application.Admin.Interfaces;
+
+using Dafter.Application.Auth.Interfaces;
+
+using Dafter.Application.Book.Interfaces;
+
+using Dafter.Application.Calendar.Interfaces;
+
+using Dafter.Application.Chat.Interfaces;
+
+using Dafter.Application.Directory.Interfaces;
+
+using Dafter.Application.Engagement.Interfaces;
+
+using Dafter.Application.Feed.Interfaces;
+
+using Dafter.Application.Kitchen.Interfaces;
+
+using Dafter.Application.Market.Interfaces;
+
+using Dafter.Application.Members.Interfaces;
+
+using Dafter.Application.Memories.Interfaces;
+
+using Dafter.Application.Notifications.Interfaces;
+
+using Dafter.Application.Sections.Interfaces;
+
+using Dafter.Application.Tree.Interfaces;
+
 namespace Dafter.Infrastructure;
 
 public static class DependencyInjection
@@ -43,64 +73,64 @@ public static class DependencyInjection
         services.Configure<JwtOptions>(configuration.GetSection("Jwt"));
         services.AddSingleton<ITokenIssuer, JwtTokenIssuer>();
 
-        services.AddScoped<RegisterHandler>();
-        services.AddScoped<VerifyEmailHandler>();
-        services.AddScoped<LoginHandler>();
-        services.AddScoped<GoogleSignInHandler>();
-        services.AddScoped<RefreshHandler>();
-        services.AddScoped<ForgotPasswordHandler>();
-        services.AddScoped<ResetPasswordHandler>();
-        services.AddScoped<ActivateMemberHandler>();
-        services.AddScoped<MemberProfileReader>();
+        services.AddScoped<IRegisterHandler, RegisterHandler>();
+        services.AddScoped<IVerifyEmailHandler, VerifyEmailHandler>();
+        services.AddScoped<ILoginHandler, LoginHandler>();
+        services.AddScoped<IGoogleSignInHandler, GoogleSignInHandler>();
+        services.AddScoped<IRefreshHandler, RefreshHandler>();
+        services.AddScoped<IForgotPasswordHandler, ForgotPasswordHandler>();
+        services.AddScoped<IResetPasswordHandler, ResetPasswordHandler>();
+        services.AddScoped<IActivateMemberHandler, ActivateMemberHandler>();
+        services.AddScoped<IMemberProfileReader, MemberProfileReader>();
 
         // Sections
-        services.AddScoped<Dafter.Application.Feed.FeedReader>();
-        services.AddScoped<Dafter.Application.Feed.CreatePostHandler>();
-        services.AddScoped<Dafter.Application.Engagement.EngagementHandler>();
-        services.AddScoped<Dafter.Application.Engagement.MemberChoices>();
-        services.AddScoped<Dafter.Application.Members.SetBirthdayHandler>();
-        services.AddScoped<Dafter.Application.Admin.AdminMembersReader>();
-        services.AddScoped<Dafter.Application.Admin.RemoveMemberHandler>();
-        services.AddScoped<Dafter.Application.Admin.DeactivateMemberHandler>();
-        services.AddScoped<Dafter.Application.Feed.ReactHandler>();
-        services.AddScoped<Dafter.Application.Feed.DeletePostHandler>();
+        services.AddScoped<IFeedReader, Dafter.Application.Feed.FeedReader>();
+        services.AddScoped<ICreatePostHandler, Dafter.Application.Feed.CreatePostHandler>();
+        services.AddScoped<IEngagementHandler, Dafter.Application.Engagement.EngagementHandler>();
+        services.AddScoped<IMemberChoices, Dafter.Application.Engagement.MemberChoices>();
+        services.AddScoped<ISetBirthdayHandler, Dafter.Application.Members.SetBirthdayHandler>();
+        services.AddScoped<IAdminMembersReader, Dafter.Application.Admin.AdminMembersReader>();
+        services.AddScoped<IRemoveMemberHandler, Dafter.Application.Admin.RemoveMemberHandler>();
+        services.AddScoped<IDeactivateMemberHandler, Dafter.Application.Admin.DeactivateMemberHandler>();
+        services.AddScoped<IReactHandler, Dafter.Application.Feed.ReactHandler>();
+        services.AddScoped<IDeletePostHandler, Dafter.Application.Feed.DeletePostHandler>();
 
-        services.AddScoped<Dafter.Application.Kitchen.KitchenReader>();
-        services.AddScoped<Dafter.Application.Kitchen.KitchenArchive>();
-        services.AddScoped<Dafter.Application.Kitchen.AddDishHandler>();
-        services.AddScoped<Dafter.Application.Kitchen.VoteDishHandler>();
+        services.AddScoped<IKitchenReader, Dafter.Application.Kitchen.KitchenReader>();
+        services.AddScoped<IKitchenArchive, Dafter.Application.Kitchen.KitchenArchive>();
+        services.AddScoped<IAddDishHandler, Dafter.Application.Kitchen.AddDishHandler>();
+        services.AddScoped<IVoteDishHandler, Dafter.Application.Kitchen.VoteDishHandler>();
 
-        services.AddScoped<Dafter.Application.Sections.SectionYearsReader>();
+        services.AddScoped<ISectionYearsReader, Dafter.Application.Sections.SectionYearsReader>();
 
-        services.AddScoped<Dafter.Application.Memories.MemoryReader>();
-        services.AddScoped<Dafter.Application.Memories.CreateMemoryHandler>();
-        services.AddScoped<Dafter.Application.Memories.EditMemoryHandler>();
-        services.AddScoped<Dafter.Application.Memories.GuessGameHandler>();
-        services.AddScoped<Dafter.Application.Memories.AddVoiceStoryHandler>();
+        services.AddScoped<IMemoryReader, Dafter.Application.Memories.MemoryReader>();
+        services.AddScoped<ICreateMemoryHandler, Dafter.Application.Memories.CreateMemoryHandler>();
+        services.AddScoped<IEditMemoryHandler, Dafter.Application.Memories.EditMemoryHandler>();
+        services.AddScoped<IGuessGameHandler, Dafter.Application.Memories.GuessGameHandler>();
+        services.AddScoped<IAddVoiceStoryHandler, Dafter.Application.Memories.AddVoiceStoryHandler>();
 
-        services.AddScoped<Dafter.Application.Chat.ChatReader>();
-        services.AddScoped<Dafter.Application.Chat.SendMessageHandler>();
-        services.AddScoped<Dafter.Application.Chat.ReactToMessageHandler>();
-        services.AddScoped<Dafter.Application.Chat.DeleteMessageHandler>();
+        services.AddScoped<IChatReader, Dafter.Application.Chat.ChatReader>();
+        services.AddScoped<ISendMessageHandler, Dafter.Application.Chat.SendMessageHandler>();
+        services.AddScoped<IReactToMessageHandler, Dafter.Application.Chat.ReactToMessageHandler>();
+        services.AddScoped<IDeleteMessageHandler, Dafter.Application.Chat.DeleteMessageHandler>();
 
-        services.AddScoped<Dafter.Application.Tree.TreeReader>();
-        services.AddScoped<Dafter.Application.Tree.TreeWriteHandler>();
-        services.AddScoped<Dafter.Application.Tree.TreeImportHandler>();
+        services.AddScoped<ITreeReader, Dafter.Application.Tree.TreeReader>();
+        services.AddScoped<ITreeWriteHandler, Dafter.Application.Tree.TreeWriteHandler>();
+        services.AddScoped<ITreeImportHandler, Dafter.Application.Tree.TreeImportHandler>();
 
-        services.AddScoped<Dafter.Application.Calendar.CalendarReader>();
-        services.AddScoped<Dafter.Application.Calendar.EventWriteHandler>();
+        services.AddScoped<ICalendarReader, Dafter.Application.Calendar.CalendarReader>();
+        services.AddScoped<IEventWriteHandler, Dafter.Application.Calendar.EventWriteHandler>();
 
-        services.AddScoped<Dafter.Application.Directory.DirectoryReader>();
-        services.AddScoped<Dafter.Application.Directory.TrustWriteHandler>();
+        services.AddScoped<IDirectoryReader, Dafter.Application.Directory.DirectoryReader>();
+        services.AddScoped<ITrustWriteHandler, Dafter.Application.Directory.TrustWriteHandler>();
 
-        services.AddScoped<Dafter.Application.Market.MarketReader>();
-        services.AddScoped<Dafter.Application.Market.MarketWriteHandler>();
+        services.AddScoped<IMarketReader, Dafter.Application.Market.MarketReader>();
+        services.AddScoped<IMarketWriteHandler, Dafter.Application.Market.MarketWriteHandler>();
 
         services.AddSingleton<Dafter.Application.Book.IBookExporter, Dafter.Infrastructure.Book.QuestBookExporter>();
-        services.AddScoped<Dafter.Application.Book.BookAssembler>();
+        services.AddScoped<IBookAssembler, Dafter.Application.Book.BookAssembler>();
 
-        services.AddScoped<Dafter.Application.Notifications.NotificationReader>();
-        services.AddScoped<Dafter.Application.Notifications.MarkNotificationsSeenHandler>();
+        services.AddScoped<INotificationReader, Dafter.Application.Notifications.NotificationReader>();
+        services.AddScoped<IMarkNotificationsSeenHandler, Dafter.Application.Notifications.MarkNotificationsSeenHandler>();
 
         return services;
     }

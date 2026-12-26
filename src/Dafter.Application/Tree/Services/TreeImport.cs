@@ -2,13 +2,15 @@ using Dafter.Application.Common;
 using Dafter.Domain.Tree;
 using Microsoft.EntityFrameworkCore;
 
+using Dafter.Application.Tree.Interfaces;
+
 namespace Dafter.Application.Tree;
 
 /// <summary>
 /// Loads a whole family at once. Every person is matched to an existing one by <c>id</c>, or by the
 /// same name under the same parent, so running the same file twice corrects instead of duplicating.
 /// </summary>
-public sealed class TreeImportHandler(IAppDbContext db)
+public sealed class TreeImportHandler(IAppDbContext db) : ITreeImportHandler
 {
     public const int MaxPeople = 500;
     private const int MaxDepth = 64;

@@ -3,9 +3,11 @@ using Dafter.Application.Common;
 using Dafter.Domain.Notifications;
 using Microsoft.EntityFrameworkCore;
 
+using Dafter.Application.Notifications.Interfaces;
+
 namespace Dafter.Application.Notifications;
 
-public sealed class MarkNotificationsSeenHandler(IAppDbContext db, IClock clock)
+public sealed class MarkNotificationsSeenHandler(IAppDbContext db, IClock clock) : IMarkNotificationsSeenHandler
 {
     public async Task<Result<int>> HandleAsync(Guid memberId, CancellationToken ct)
     {

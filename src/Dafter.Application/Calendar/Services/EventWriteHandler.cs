@@ -3,9 +3,11 @@ using Dafter.Application.Common;
 using Dafter.Domain.Calendar;
 using Microsoft.EntityFrameworkCore;
 
+using Dafter.Application.Calendar.Interfaces;
+
 namespace Dafter.Application.Calendar;
 
-public sealed class EventWriteHandler(IAppDbContext db, IClock clock)
+public sealed class EventWriteHandler(IAppDbContext db, IClock clock) : IEventWriteHandler
 {
     public async Task<Result<Guid>> CreateAsync(Guid authorId, string title, DateTimeOffset startsAt, string? place, EventKind kind, CancellationToken ct)
     {

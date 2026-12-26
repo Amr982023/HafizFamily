@@ -7,19 +7,21 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 
+using Dafter.Application.Auth.Interfaces;
+
 namespace Dafter.Api.Controllers;
 
 [ApiController]
 [Route("api/auth")]
 public sealed class AuthController(
-    RegisterHandler register,
-    VerifyEmailHandler verifyEmail,
-    LoginHandler login,
-    RefreshHandler refresh,
-    ForgotPasswordHandler forgot,
-    ResetPasswordHandler reset,
-    MemberProfileReader profiles,
-    GoogleSignInHandler googleSignIn,
+    IRegisterHandler register,
+    IVerifyEmailHandler verifyEmail,
+    ILoginHandler login,
+    IRefreshHandler refresh,
+    IForgotPasswordHandler forgot,
+    IResetPasswordHandler reset,
+    IMemberProfileReader profiles,
+    IGoogleSignInHandler googleSignIn,
     IOptions<GoogleOptions> google) : ControllerBase
 {
     private string? Ip => HttpContext.Connection.RemoteIpAddress?.ToString();

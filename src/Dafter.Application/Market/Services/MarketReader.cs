@@ -3,9 +3,11 @@ using Dafter.Application.Common;
 using Dafter.Domain.Market;
 using Microsoft.EntityFrameworkCore;
 
+using Dafter.Application.Market.Interfaces;
+
 namespace Dafter.Application.Market;
 
-public sealed class MarketReader(IAppDbContext db)
+public sealed class MarketReader(IAppDbContext db) : IMarketReader
 {
     public async Task<IReadOnlyList<MarketItemDto>> ListAsync(Guid viewerId, string? status, CancellationToken ct)
     {

@@ -2,9 +2,11 @@ using Dafter.Application.Common;
 using Dafter.Domain.Feed;
 using Microsoft.EntityFrameworkCore;
 
+using Dafter.Application.Feed.Interfaces;
+
 namespace Dafter.Application.Feed;
 
-public sealed class FeedReader(IAppDbContext db)
+public sealed class FeedReader(IAppDbContext db) : IFeedReader
 {
     public async Task<IReadOnlyList<PostDto>> ListAsync(Guid viewerId, int take, DateTimeOffset? before,
         SectionFilter? filter, CancellationToken ct)

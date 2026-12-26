@@ -5,13 +5,15 @@ using Dafter.Domain.Auth;
 using Dafter.Domain.Members;
 using Microsoft.EntityFrameworkCore;
 
+using Dafter.Application.Auth.Interfaces;
+
 namespace Dafter.Application.Auth;
 
 /// <summary>
 /// Signup. The account is created inactive and unverified; the code proves the address,
 /// the admin's activation unlocks the site. Two separate gates, neither skippable.
 /// </summary>
-public sealed class RegisterHandler(IAppDbContext db, IPasswordHasher hasher, IOtpService otp, IEmailSender email, IClock clock)
+public sealed class RegisterHandler(IAppDbContext db, IPasswordHasher hasher, IOtpService otp, IEmailSender email, IClock clock) : IRegisterHandler
 {
     public async Task<Result<RegisterResponse>> HandleAsync(RegisterRequest request, string? ip, CancellationToken ct)
     {

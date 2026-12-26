@@ -2,9 +2,11 @@ using Dafter.Application.Common;
 using Dafter.Domain.Feed;
 using Microsoft.EntityFrameworkCore;
 
+using Dafter.Application.Feed.Interfaces;
+
 namespace Dafter.Application.Feed;
 
-public sealed class DeletePostHandler(IAppDbContext db, Dafter.Application.Abstractions.IClock clock)
+public sealed class DeletePostHandler(IAppDbContext db, Dafter.Application.Abstractions.IClock clock) : IDeletePostHandler
 {
     public async Task<Result<bool>> HandleAsync(Guid actorId, bool isAdmin, Guid postId, CancellationToken ct)
     {

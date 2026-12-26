@@ -3,6 +3,8 @@ using Dafter.Domain.Feed;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
+using Dafter.Application.Engagement.Interfaces;
+
 namespace Dafter.Api.Controllers;
 
 /// <summary>
@@ -11,7 +13,7 @@ namespace Dafter.Api.Controllers;
 /// </summary>
 [Route("api/dishes")]
 [Authorize]
-public sealed class DishEngagementController(EngagementHandler engagement) : ApiControllerBase
+public sealed class DishEngagementController(IEngagementHandler engagement) : ApiControllerBase
 {
     [HttpGet("{id:guid}/comments")]
     public async Task<IActionResult> Comments(Guid id, CancellationToken ct) =>
@@ -32,7 +34,7 @@ public sealed class DishEngagementController(EngagementHandler engagement) : Api
 
 [Route("api/memories")]
 [Authorize]
-public sealed class MemoryEngagementController(EngagementHandler engagement) : ApiControllerBase
+public sealed class MemoryEngagementController(IEngagementHandler engagement) : ApiControllerBase
 {
     [HttpGet("{id:guid}/comments")]
     public async Task<IActionResult> Comments(Guid id, CancellationToken ct) =>
@@ -55,7 +57,7 @@ public sealed class MemoryEngagementController(EngagementHandler engagement) : A
 /// place a birthday is set from outside the profile page.</summary>
 [Route("api/members")]
 [Authorize]
-public sealed class MembersController(MemberChoices choices, Dafter.Application.Members.SetBirthdayHandler birthdays)
+public sealed class MembersController(IMemberChoices choices, Dafter.Application.Members.SetBirthdayHandler birthdays)
     : ApiControllerBase
 {
     [HttpGet("choices")]

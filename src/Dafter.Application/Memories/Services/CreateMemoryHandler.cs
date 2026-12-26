@@ -3,9 +3,11 @@ using Dafter.Application.Common;
 using Dafter.Domain.Memories;
 using Microsoft.EntityFrameworkCore;
 
+using Dafter.Application.Memories.Interfaces;
+
 namespace Dafter.Application.Memories;
 
-public sealed class CreateMemoryHandler(IAppDbContext db, IClock clock)
+public sealed class CreateMemoryHandler(IAppDbContext db, IClock clock) : ICreateMemoryHandler
 {
     public async Task<Result<Guid>> HandleAsync(Guid authorId, int year, int? month, int? day, string title, string body,
         IReadOnlyList<Guid>? imageIds, CancellationToken ct)

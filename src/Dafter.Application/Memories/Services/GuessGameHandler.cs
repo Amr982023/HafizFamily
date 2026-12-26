@@ -3,9 +3,11 @@ using Dafter.Application.Common;
 using Dafter.Domain.Memories;
 using Microsoft.EntityFrameworkCore;
 
+using Dafter.Application.Memories.Interfaces;
+
 namespace Dafter.Application.Memories;
 
-public sealed class GuessGameHandler(IAppDbContext db, IClock clock)
+public sealed class GuessGameHandler(IAppDbContext db, IClock clock) : IGuessGameHandler
 {
     public async Task<Result<Guid>> OpenAsync(Guid authorId, Guid imageId, string? hint, CancellationToken ct)
     {

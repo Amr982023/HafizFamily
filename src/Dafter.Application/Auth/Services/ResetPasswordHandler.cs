@@ -5,9 +5,11 @@ using Dafter.Domain.Auth;
 using Dafter.Domain.Members;
 using Microsoft.EntityFrameworkCore;
 
+using Dafter.Application.Auth.Interfaces;
+
 namespace Dafter.Application.Auth;
 
-public sealed class ResetPasswordHandler(IAppDbContext db, IOtpService otp, IPasswordHasher hasher, IClock clock)
+public sealed class ResetPasswordHandler(IAppDbContext db, IOtpService otp, IPasswordHasher hasher, IClock clock) : IResetPasswordHandler
 {
     public async Task<Result<bool>> HandleAsync(ResetPasswordRequest request, CancellationToken ct)
     {

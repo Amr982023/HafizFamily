@@ -2,11 +2,13 @@ using Dafter.Application.Chat;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
+using Dafter.Application.Chat.Interfaces;
+
 namespace Dafter.Api.Controllers;
 
 [Route("api/chat")]
 [Authorize]
-public sealed class ChatController(ChatReader reader, SendMessageHandler send, ReactToMessageHandler react, DeleteMessageHandler delete) : ApiControllerBase
+public sealed class ChatController(IChatReader reader, ISendMessageHandler send, IReactToMessageHandler react, IDeleteMessageHandler delete) : ApiControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> List([FromQuery] DateTimeOffset? before, [FromQuery] int take = 50, CancellationToken ct = default) =>

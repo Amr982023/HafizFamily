@@ -2,9 +2,11 @@ using Dafter.Application.Common;
 using Dafter.Domain.Feed;
 using Microsoft.EntityFrameworkCore;
 
+using Dafter.Application.Feed.Interfaces;
+
 namespace Dafter.Application.Feed;
 
-public sealed class ReactHandler(IAppDbContext db, Dafter.Application.Abstractions.IClock clock)
+public sealed class ReactHandler(IAppDbContext db, Dafter.Application.Abstractions.IClock clock) : IReactHandler
 {
     public async Task<Result<bool>> HandleAsync(Guid memberId, ReactionTarget target, Guid targetId, string kind, CancellationToken ct)
     {

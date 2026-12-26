@@ -3,11 +3,13 @@ using Dafter.Domain.Calendar;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
+using Dafter.Application.Calendar.Interfaces;
+
 namespace Dafter.Api.Controllers;
 
 [Route("api/calendar")]
 [Authorize]
-public sealed class CalendarController(CalendarReader reader, EventWriteHandler write) : ApiControllerBase
+public sealed class CalendarController(ICalendarReader reader, IEventWriteHandler write) : ApiControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> Month([FromQuery] int? year = null, [FromQuery] int? month = null,

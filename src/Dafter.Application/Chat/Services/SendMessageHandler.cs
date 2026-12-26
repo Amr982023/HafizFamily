@@ -3,9 +3,11 @@ using Dafter.Application.Common;
 using Dafter.Domain.Chat;
 using Microsoft.EntityFrameworkCore;
 
+using Dafter.Application.Chat.Interfaces;
+
 namespace Dafter.Application.Chat;
 
-public sealed class SendMessageHandler(IAppDbContext db, IClock clock)
+public sealed class SendMessageHandler(IAppDbContext db, IClock clock) : ISendMessageHandler
 {
     public async Task<Result<Guid>> HandleAsync(Guid authorId, string body, Guid? replyToId, CancellationToken ct)
     {

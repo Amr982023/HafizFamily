@@ -7,13 +7,17 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
+using Dafter.Application.Admin.Interfaces;
+
+using Dafter.Application.Auth.Interfaces;
+
 namespace Dafter.Api.Controllers;
 
 [ApiController]
 [Route("api/admin")]
 [Authorize(Policy = "Admin")]
-public sealed class AdminController(AdminMembersReader reader, ActivateMemberHandler activate,
-    RemoveMemberHandler remove, DeactivateMemberHandler deactivate) : ControllerBase
+public sealed class AdminController(IAdminMembersReader reader, IActivateMemberHandler activate,
+    IRemoveMemberHandler remove, IDeactivateMemberHandler deactivate) : ControllerBase
 {
     /// <summary>Everyone waiting at the door, verified or not: the dashboard shows which is which.</summary>
     [HttpGet("members/pending")]

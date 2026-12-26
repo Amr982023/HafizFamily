@@ -5,6 +5,8 @@ using Dafter.Domain.Auth;
 using Dafter.Domain.Members;
 using Microsoft.EntityFrameworkCore;
 
+using Dafter.Application.Auth.Interfaces;
+
 namespace Dafter.Application.Auth;
 
 /// <summary>
@@ -13,7 +15,7 @@ namespace Dafter.Application.Auth;
 /// deciding what the account is. A new Google account skips the email code (Google proved
 /// the address) but still stops at the admin, exactly like the email signup path.
 /// </summary>
-public sealed class GoogleSignInHandler(IAppDbContext db, ITokenIssuer tokens, IClock clock, ICacheService cache)
+public sealed class GoogleSignInHandler(IAppDbContext db, ITokenIssuer tokens, IClock clock, ICacheService cache) : IGoogleSignInHandler
 {
     public async Task<Result<GoogleSignInOutcome>> HandleAsync(GoogleSignInRequest request, CancellationToken ct)
     {

@@ -3,6 +3,8 @@ using Dafter.Application.Common;
 using Dafter.Domain.Memories;
 using Microsoft.EntityFrameworkCore;
 
+using Dafter.Application.Memories.Interfaces;
+
 namespace Dafter.Application.Memories;
 
 /// <summary>
@@ -10,7 +12,7 @@ namespace Dafter.Application.Memories;
 /// the photos. Photos arrive as the whole set the screen shows, so removing one removes it.
 /// A null photo list leaves the photos alone.
 /// </summary>
-public sealed class EditMemoryHandler(IAppDbContext db)
+public sealed class EditMemoryHandler(IAppDbContext db) : IEditMemoryHandler
 {
     public async Task<Result<bool>> HandleAsync(Guid actorId, bool isAdmin, Guid memoryId, int year, int? month, int? day,
         string title, string body, IReadOnlyList<Guid>? imageIds, Guid? coverImageId, CancellationToken ct)

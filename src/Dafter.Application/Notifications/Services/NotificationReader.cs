@@ -3,9 +3,11 @@ using Dafter.Application.Common;
 using Dafter.Domain.Notifications;
 using Microsoft.EntityFrameworkCore;
 
+using Dafter.Application.Notifications.Interfaces;
+
 namespace Dafter.Application.Notifications;
 
-public sealed class NotificationReader(IAppDbContext db, IClock clock)
+public sealed class NotificationReader(IAppDbContext db, IClock clock) : INotificationReader
 {
     public async Task<NotificationFeed> FeedAsync(Guid memberId, int take, CancellationToken ct)
     {

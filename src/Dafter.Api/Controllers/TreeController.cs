@@ -4,11 +4,13 @@ using Dafter.Domain.Tree;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
+using Dafter.Application.Tree.Interfaces;
+
 namespace Dafter.Api.Controllers;
 
 [Route("api/tree")]
 [Authorize]
-public sealed class TreeController(TreeReader reader, TreeWriteHandler write, TreeImportHandler import) : ApiControllerBase
+public sealed class TreeController(ITreeReader reader, ITreeWriteHandler write, ITreeImportHandler import) : ApiControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> All(CancellationToken ct) => Ok(await reader.AllAsync(ct));

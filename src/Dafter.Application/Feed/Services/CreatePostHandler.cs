@@ -2,9 +2,11 @@ using Dafter.Application.Common;
 using Dafter.Domain.Feed;
 using Microsoft.EntityFrameworkCore;
 
+using Dafter.Application.Feed.Interfaces;
+
 namespace Dafter.Application.Feed;
 
-public sealed class CreatePostHandler(IAppDbContext db, Dafter.Application.Abstractions.IClock clock)
+public sealed class CreatePostHandler(IAppDbContext db, Dafter.Application.Abstractions.IClock clock) : ICreatePostHandler
 {
     public async Task<Result<Guid>> HandleAsync(Guid authorId, CreatePostRequest request, CancellationToken ct)
     {

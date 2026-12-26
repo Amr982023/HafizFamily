@@ -5,9 +5,11 @@ using Dafter.Application.Common;
 using Dafter.Domain.Tree;
 using Microsoft.EntityFrameworkCore;
 
+using Dafter.Application.Tree.Interfaces;
+
 namespace Dafter.Application.Tree;
 
-public sealed class TreeReader(IAppDbContext db)
+public sealed class TreeReader(IAppDbContext db) : ITreeReader
 {
     private static readonly Expression<Func<Person, PersonDto>> Projection = p => new PersonDto(
         p.Id, p.FullName, p.MemberId, p.ParentPersonId, p.BirthYear, p.DeathYear, p.Relation, p.City, p.Note,

@@ -3,11 +3,13 @@ using Dafter.Domain.Directory;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
+using Dafter.Application.Directory.Interfaces;
+
 namespace Dafter.Api.Controllers;
 
 [Route("api/directory")]
 [Authorize]
-public sealed class DirectoryController(DirectoryReader reader, TrustWriteHandler write) : ApiControllerBase
+public sealed class DirectoryController(IDirectoryReader reader, ITrustWriteHandler write) : ApiControllerBase
 {
     [HttpGet("numbers")]
     public async Task<IActionResult> Numbers([FromQuery] Guid? memberId = null, CancellationToken ct = default) =>

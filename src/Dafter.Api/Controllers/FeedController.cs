@@ -5,14 +5,18 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 
+using Dafter.Application.Engagement.Interfaces;
+
+using Dafter.Application.Feed.Interfaces;
+
 namespace Dafter.Api.Controllers;
 
 [Route("api/posts")]
 [Authorize]
 [EnableRateLimiting("write")]
 public sealed class FeedController(
-    FeedReader reader, CreatePostHandler create, EngagementHandler engagement,
-    ReactHandler react, DeletePostHandler delete) : ApiControllerBase
+    IFeedReader reader, ICreatePostHandler create, IEngagementHandler engagement,
+    IReactHandler react, IDeletePostHandler delete) : ApiControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> List([FromQuery] int take = 20, [FromQuery] DateTimeOffset? before = null,

@@ -3,9 +3,11 @@ using Dafter.Application.Common;
 using Dafter.Domain.Kitchen;
 using Microsoft.EntityFrameworkCore;
 
+using Dafter.Application.Kitchen.Interfaces;
+
 namespace Dafter.Application.Kitchen;
 
-public sealed class AddDishHandler(IAppDbContext db, IClock clock)
+public sealed class AddDishHandler(IAppDbContext db, IClock clock) : IAddDishHandler
 {
     public static string WeekKeyFor(DateTimeOffset now) =>
         $"{System.Globalization.ISOWeek.GetYear(now.UtcDateTime)}-W{System.Globalization.ISOWeek.GetWeekOfYear(now.UtcDateTime):D2}";

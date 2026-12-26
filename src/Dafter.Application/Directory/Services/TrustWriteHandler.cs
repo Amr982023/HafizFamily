@@ -3,9 +3,11 @@ using Dafter.Application.Common;
 using Dafter.Domain.Directory;
 using Microsoft.EntityFrameworkCore;
 
+using Dafter.Application.Directory.Interfaces;
+
 namespace Dafter.Application.Directory;
 
-public sealed class TrustWriteHandler(IAppDbContext db, IClock clock)
+public sealed class TrustWriteHandler(IAppDbContext db, IClock clock) : ITrustWriteHandler
 {
     public async Task<Result<Guid>> CreateAsync(Guid memberId, TrustCategory category, string name, string? area, string? phone, string? note, CancellationToken ct)
     {

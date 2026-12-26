@@ -3,9 +3,11 @@ using Dafter.Application.Common;
 using Dafter.Domain.Chat;
 using Microsoft.EntityFrameworkCore;
 
+using Dafter.Application.Chat.Interfaces;
+
 namespace Dafter.Application.Chat;
 
-public sealed class ChatReader(IAppDbContext db, IClock clock)
+public sealed class ChatReader(IAppDbContext db, IClock clock) : IChatReader
 {
     public async Task<IReadOnlyList<MessageDto>> ListAsync(Guid viewerId, bool isAdmin, DateTimeOffset? before, int take, CancellationToken ct)
     {

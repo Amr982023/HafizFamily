@@ -2,12 +2,14 @@ using Dafter.Application.Memories;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
+using Dafter.Application.Memories.Interfaces;
+
 namespace Dafter.Api.Controllers;
 
 [Route("api/memories")]
 [Authorize]
-public sealed class MemoriesController(MemoryReader reader, CreateMemoryHandler create, EditMemoryHandler edit,
-    GuessGameHandler games, AddVoiceStoryHandler stories) : ApiControllerBase
+public sealed class MemoriesController(IMemoryReader reader, ICreateMemoryHandler create, IEditMemoryHandler edit,
+    IGuessGameHandler games, IAddVoiceStoryHandler stories) : ApiControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> List([FromQuery] int? year, [FromQuery] int? month, [FromQuery] int? day, CancellationToken ct) =>

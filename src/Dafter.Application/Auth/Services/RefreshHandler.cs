@@ -5,13 +5,15 @@ using Dafter.Domain.Auth;
 using Dafter.Domain.Members;
 using Microsoft.EntityFrameworkCore;
 
+using Dafter.Application.Auth.Interfaces;
+
 namespace Dafter.Application.Auth;
 
 /// <summary>
 /// Rotation with replay detection: a refresh token that comes back after it was already
 /// replaced means the value leaked, so the whole chain is revoked instead of re-issued.
 /// </summary>
-public sealed class RefreshHandler(IAppDbContext db, ITokenIssuer tokens, IClock clock)
+public sealed class RefreshHandler(IAppDbContext db, ITokenIssuer tokens, IClock clock) : IRefreshHandler
 {
     public async Task<Result<AuthResponse>> HandleAsync(string refreshToken, CancellationToken ct)
     {

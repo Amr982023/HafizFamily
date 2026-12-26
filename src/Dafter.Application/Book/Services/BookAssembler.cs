@@ -1,10 +1,12 @@
 using Dafter.Application.Common;
 using Microsoft.EntityFrameworkCore;
 
+using Dafter.Application.Book.Interfaces;
+
 namespace Dafter.Application.Book;
 
 /// <summary>Collects the year from every section, then hands it to the exporter.</summary>
-public sealed class BookAssembler(IAppDbContext db, IBookExporter exporter)
+public sealed class BookAssembler(IAppDbContext db, IBookExporter exporter) : IBookAssembler
 {
     public async Task<BookData> CollectAsync(int year, CancellationToken ct)
     {

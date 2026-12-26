@@ -5,9 +5,11 @@ using Dafter.Domain.Auth;
 using Dafter.Domain.Members;
 using Microsoft.EntityFrameworkCore;
 
+using Dafter.Application.Auth.Interfaces;
+
 namespace Dafter.Application.Auth;
 
-public sealed class ActivateMemberHandler(IAppDbContext db, IClock clock, ICacheService cache)
+public sealed class ActivateMemberHandler(IAppDbContext db, IClock clock, ICacheService cache) : IActivateMemberHandler
 {
     public async Task<Result<MemberProfile>> HandleAsync(Guid memberId, Guid actorId, CancellationToken ct)
     {

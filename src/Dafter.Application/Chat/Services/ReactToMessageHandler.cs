@@ -3,9 +3,11 @@ using Dafter.Application.Common;
 using Dafter.Domain.Chat;
 using Microsoft.EntityFrameworkCore;
 
+using Dafter.Application.Chat.Interfaces;
+
 namespace Dafter.Application.Chat;
 
-public sealed class ReactToMessageHandler(IAppDbContext db, IClock clock)
+public sealed class ReactToMessageHandler(IAppDbContext db, IClock clock) : IReactToMessageHandler
 {
     public async Task<Result<bool>> HandleAsync(Guid memberId, Guid messageId, string emoji, CancellationToken ct)
     {

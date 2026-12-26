@@ -3,9 +3,11 @@ using Dafter.Application.Common;
 using Dafter.Domain.Memories;
 using Microsoft.EntityFrameworkCore;
 
+using Dafter.Application.Memories.Interfaces;
+
 namespace Dafter.Application.Memories;
 
-public sealed class AddVoiceStoryHandler(IAppDbContext db, IClock clock)
+public sealed class AddVoiceStoryHandler(IAppDbContext db, IClock clock) : IAddVoiceStoryHandler
 {
     public async Task<Result<Guid>> HandleAsync(Guid speakerId, string weekKey, string title, Guid audioId, int durationSeconds, CancellationToken ct)
     {

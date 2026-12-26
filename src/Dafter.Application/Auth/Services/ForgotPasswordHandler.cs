@@ -5,9 +5,11 @@ using Dafter.Domain.Auth;
 using Dafter.Domain.Members;
 using Microsoft.EntityFrameworkCore;
 
+using Dafter.Application.Auth.Interfaces;
+
 namespace Dafter.Application.Auth;
 
-public sealed class ForgotPasswordHandler(IAppDbContext db, IOtpService otp, IEmailSender email, IClock clock)
+public sealed class ForgotPasswordHandler(IAppDbContext db, IOtpService otp, IEmailSender email, IClock clock) : IForgotPasswordHandler
 {
     /// <summary>
     /// Returns a binding id either way. The response shape must not reveal whether the

@@ -1,6 +1,8 @@
 using Dafter.Application.Common;
 using Microsoft.EntityFrameworkCore;
 
+using Dafter.Application.Sections.Interfaces;
+
 namespace Dafter.Application.Sections;
 
 /// <summary>
@@ -8,7 +10,7 @@ namespace Dafter.Application.Sections;
 /// The years come from what is actually stored, so a year with nothing in it is never
 /// shown, and a memory written for an old year shows up as soon as it is saved.
 /// </summary>
-public sealed class SectionYearsReader(IAppDbContext db)
+public sealed class SectionYearsReader(IAppDbContext db) : ISectionYearsReader
 {
     public async Task<SectionYearsDto> HandleAsync(string? section, CancellationToken ct)
     {

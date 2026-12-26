@@ -3,9 +3,11 @@ using Dafter.Application.Common;
 using Dafter.Domain.Kitchen;
 using Microsoft.EntityFrameworkCore;
 
+using Dafter.Application.Kitchen.Interfaces;
+
 namespace Dafter.Application.Kitchen;
 
-public sealed class KitchenArchive(IAppDbContext db)
+public sealed class KitchenArchive(IAppDbContext db) : IKitchenArchive
 {
     /// <summary>The last weeks, with the dish that won each one.</summary>
     public async Task<IReadOnlyList<WeekWinner>> WinnersAsync(int weeks, CancellationToken ct)

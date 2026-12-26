@@ -3,9 +3,11 @@ using Dafter.Application.Common;
 using Dafter.Domain.Kitchen;
 using Microsoft.EntityFrameworkCore;
 
+using Dafter.Application.Kitchen.Interfaces;
+
 namespace Dafter.Application.Kitchen;
 
-public sealed class KitchenReader(IAppDbContext db)
+public sealed class KitchenReader(IAppDbContext db) : IKitchenReader
 {
     public async Task<IReadOnlyList<DishDto>> ListAsync(Guid viewerId, string? weekKey, Dafter.Application.Common.SectionFilter? filter, CancellationToken ct)
     {

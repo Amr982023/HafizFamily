@@ -5,9 +5,11 @@ using Dafter.Domain.Auth;
 using Dafter.Domain.Members;
 using Microsoft.EntityFrameworkCore;
 
+using Dafter.Application.Auth.Interfaces;
+
 namespace Dafter.Application.Auth;
 
-public sealed class LoginHandler(IAppDbContext db, IPasswordHasher hasher, ITokenIssuer tokens, IClock clock, ICacheService cache)
+public sealed class LoginHandler(IAppDbContext db, IPasswordHasher hasher, ITokenIssuer tokens, IClock clock, ICacheService cache) : ILoginHandler
 {
     public async Task<Result<AuthResponse>> HandleAsync(LoginRequest request, CancellationToken ct)
     {

@@ -3,9 +3,11 @@ using Dafter.Application.Common;
 using Dafter.Domain.Market;
 using Microsoft.EntityFrameworkCore;
 
+using Dafter.Application.Market.Interfaces;
+
 namespace Dafter.Application.Market;
 
-public sealed class MarketWriteHandler(IAppDbContext db, IClock clock)
+public sealed class MarketWriteHandler(IAppDbContext db, IClock clock) : IMarketWriteHandler
 {
     public async Task<Result<Guid>> CreateAsync(Guid ownerId, string title, string? description, decimal? price, bool lendOnly, Guid? imageId, CancellationToken ct)
     {

@@ -3,9 +3,11 @@ using Dafter.Application.Common;
 using Dafter.Domain.Calendar;
 using Microsoft.EntityFrameworkCore;
 
+using Dafter.Application.Calendar.Interfaces;
+
 namespace Dafter.Application.Calendar;
 
-public sealed class CalendarReader(IAppDbContext db, IClock clock)
+public sealed class CalendarReader(IAppDbContext db, IClock clock) : ICalendarReader
 {
     public async Task<IReadOnlyList<EventDto>> MonthAsync(Guid viewerId, int year, int month, int? day, Guid? memberId, CancellationToken ct)
     {

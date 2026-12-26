@@ -3,11 +3,13 @@ using Dafter.Domain.Market;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
+using Dafter.Application.Market.Interfaces;
+
 namespace Dafter.Api.Controllers;
 
 [Route("api/market")]
 [Authorize]
-public sealed class MarketController(MarketReader reader, MarketWriteHandler write) : ApiControllerBase
+public sealed class MarketController(IMarketReader reader, IMarketWriteHandler write) : ApiControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> List([FromQuery] string? status, CancellationToken ct) =>
