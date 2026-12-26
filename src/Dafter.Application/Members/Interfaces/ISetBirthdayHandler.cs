@@ -1,6 +1,5 @@
 using Dafter.Application.Abstractions;
 using Dafter.Application.Common;
-using Microsoft.EntityFrameworkCore;
 
 namespace Dafter.Application.Members.Interfaces;
 

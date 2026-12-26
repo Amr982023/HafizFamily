@@ -1,5 +1,4 @@
 using Dafter.Application.Common;
-using Microsoft.EntityFrameworkCore;
 
 namespace Dafter.Application.Sections;
 
