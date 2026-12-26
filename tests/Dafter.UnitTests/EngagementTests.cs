@@ -33,7 +33,7 @@ public sealed class EngagementTests
     public async Task Comments_come_back_in_the_order_they_were_written()
     {
         var (db, clock, amr, salma) = NewContext();
-        var post = await new CreatePostHandler(db, clock).HandleAsync(amr.Id, new CreatePostRequest("الغدا", null), default);
+        var post = await new CreatePostHandler(new UnitOfWork(db), clock).HandleAsync(amr.Id, new CreatePostRequest("الغدا", null), default);
         var handler = new EngagementHandler(db, clock);
 
         await handler.AddCommentAsync(EngagementTarget.Post, post.Value, salma.Id, "أول تعليق", default);
@@ -83,10 +83,10 @@ public sealed class EngagementTests
     public async Task The_feed_filters_by_member_and_by_date_on_the_query()
     {
         var (db, clock, amr, salma) = NewContext();
-        var feed = new FeedReader(db);
-        await new CreatePostHandler(db, clock).HandleAsync(amr.Id, new CreatePostRequest("من عمرو", null), default);
+        var feed = new FeedReader(new UnitOfWork(db));
+        await new CreatePostHandler(new UnitOfWork(db), clock).HandleAsync(amr.Id, new CreatePostRequest("من عمرو", null), default);
         clock.UtcNow = new DateTimeOffset(2026, 11, 3, 9, 0, 0, TimeSpan.Zero);
-        await new CreatePostHandler(db, clock).HandleAsync(salma.Id, new CreatePostRequest("من سلمى", null), default);
+        await new CreatePostHandler(new UnitOfWork(db), clock).HandleAsync(salma.Id, new CreatePostRequest("من سلمى", null), default);
 
         Assert.Equal(2, (await feed.ListAsync(amr.Id, 20, null, SectionFilter.None, default)).Count);
 

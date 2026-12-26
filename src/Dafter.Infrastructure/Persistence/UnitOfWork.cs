@@ -12,6 +12,10 @@ public sealed class UnitOfWork(DbContext db) : IUnitOfWork
         (Dafter.Domain.Members.IMemberRepository)_repositories.GetOrAdd(typeof(Dafter.Domain.Members.IMemberRepository),
             _ => new Members.MemberRepository((AppDbContext)db));
 
+    public Dafter.Domain.Feed.IFeedRepository Posts =>
+        (Dafter.Domain.Feed.IFeedRepository)_repositories.GetOrAdd(typeof(Dafter.Domain.Feed.IFeedRepository),
+            _ => new Feed.FeedRepository((AppDbContext)db));
+
     public IRepository<T> Repository<T>() where T : class =>
         (IRepository<T>)_repositories.GetOrAdd(typeof(T), _ => new GenericRepository<T>(db));
 

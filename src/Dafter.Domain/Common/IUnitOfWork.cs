@@ -10,5 +10,7 @@ public interface IUnitOfWork
 
     Members.IMemberRepository Members { get; }
 
+    Feed.IFeedRepository Posts { get; }
+
     Task<int> SaveChangesAsync(CancellationToken ct);
 }

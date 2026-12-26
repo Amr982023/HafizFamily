@@ -38,10 +38,10 @@ public sealed class SectionHandlersTests
     public async Task A_post_comes_back_in_the_feed_with_its_author()
     {
         var (db, clock, member) = NewContext();
-        var created = await new CreatePostHandler(db, clock).HandleAsync(member.Id, new CreatePostRequest("لمّة الجمعة", null), default);
+        var created = await new CreatePostHandler(new UnitOfWork(db), clock).HandleAsync(member.Id, new CreatePostRequest("لمّة الجمعة", null), default);
         Assert.True(created.IsSuccess);
 
-        var feed = await new FeedReader(db).ListAsync(member.Id, 20, null, null, default);
+        var feed = await new FeedReader(new UnitOfWork(db)).ListAsync(member.Id, 20, null, null, default);
         Assert.Single(feed);
         Assert.Equal("لمّة الجمعة", feed[0].Body);
         Assert.Equal("أمين", feed[0].AuthorName);

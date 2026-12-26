@@ -8,6 +8,9 @@ public class GenericRepository<T>(DbContext db) : IRepository<T> where T : class
 {
     public Task<T?> FindAsync(Guid id, CancellationToken ct) => db.Set<T>().FindAsync([id], ct).AsTask();
 
+    public Task<T?> FindByAsync(System.Linq.Expressions.Expression<Func<T, bool>> predicate, CancellationToken ct) =>
+        db.Set<T>().FirstOrDefaultAsync(predicate, ct);
+
     public Task<bool> AnyAsync(System.Linq.Expressions.Expression<Func<T, bool>> predicate, CancellationToken ct) =>
         db.Set<T>().AnyAsync(predicate, ct);
 
