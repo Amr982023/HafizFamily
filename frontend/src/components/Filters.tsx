@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { directory, sections, type MemberChoice, type SectionFilter } from '../api/endpoints';
 
 export const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
@@ -80,12 +80,67 @@ export function Filters({ value, onChange, showDay = true, date = true, section,
 
       <div className="filters__row">
         <span className="filters__label">العضو</span>
-        <select className="filters__select" value={value.memberId ?? ''} onChange={(e) => set({ memberId: e.target.value || null })}>
-          <option value="">كل الأعضاء</option>
-          {members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
-        </select>
+        <MemberPicker members={members} value={value.memberId ?? null} onPick={(id) => set({ memberId: id })} />
         {any ? <button className="btn btn--ghost filters__reset" onClick={() => onChange({})}>امسح الفلتر</button> : null}
       </div>
+    </div>
+  );
+}
+
+/**
+ * The member filter as our own list, not a native <select>. A native dropdown paints its options in
+ * the system's colours, and on a dark system the names came out white on a white list. This one is
+ * drawn by the page, so a name is always ink on paper.
+ */
+function MemberPicker({ members, value, onPick }: {
+  members: MemberChoice[];
+  value: string | null;
+  onPick: (id: string | null) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const chosen = members.find((m) => m.id === value);
+
+  useEffect(() => {
+    if (!open) return;
+    function onDown(event: MouseEvent) {
+      if (!box.current?.contains(event.target as Node)) setOpen(false);
+    }
+    function onKey(event: KeyboardEvent) {
+      if (event.key === 'Escape') setOpen(false);
+    }
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  function pick(id: string | null) {
+    onPick(id);
+    setOpen(false);
+  }
+
+  return (
+    <div className="picker" ref={box}>
+      <button type="button" className={`picker__button ${value ? 'is-set' : ''}`}
+        aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        <span>{chosen?.name ?? 'كل الأعضاء'}</span>
+        <span aria-hidden="true">▾</span>
+      </button>
+
+      {open && (
+        <div className="picker__list" role="listbox" aria-label="العضو">
+          <button type="button" role="option" aria-selected={!value}
+            className={`picker__item ${!value ? 'is-on' : ''}`} onClick={() => pick(null)}>كل الأعضاء</button>
+          {members.map((m) => (
+            <button key={m.id} type="button" role="option" aria-selected={value === m.id}
+              className={`picker__item ${value === m.id ? 'is-on' : ''}`} onClick={() => pick(m.id)}>{m.name}</button>
+          ))}
+          {members.length === 0 && <div className="picker__empty">مفيش أعضاء ظاهرين.</div>}
+        </div>
+      )}
     </div>
   );
 }

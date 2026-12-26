@@ -25,6 +25,9 @@ export function CalendarPage() {
   const [birthday, setBirthday] = useState<{ memberId: string; year: number | null; month: number | null; day: number | null }>(
     { memberId: '', year: null, month: null, day: null });
   const [birthdayNotice, setBirthdayNotice] = useState<string | null>(null);
+  // A day can hold more than one thing, and a cell has no room for them: tapping the day opens
+  // the whole day in a small panel.
+  const [openDay, setOpenDay] = useState<number | null>(null);
 
   async function load() {
     try {
@@ -154,10 +157,21 @@ export function CalendarPage() {
         {cells.map((day, index) => {
           const dayEvents = day ? events.filter((e) => new Date(e.startsAt).getDate() === day) : [];
           const isToday = day === now.getDate() && month === now.getMonth() + 1 && year === now.getFullYear();
+          const shown = dayEvents.slice(0, 2);
           return (
-            <div key={index} style={{ minHeight: 52, border: `1px solid rgba(120,100,70,${day ? 0.22 : 0.08})`, borderRadius: 5, padding: 3, background: isToday ? 'rgba(196,154,78,.13)' : 'rgba(255,253,246,.55)' }}>
+            <div key={index}
+              role={day && dayEvents.length > 0 ? 'button' : undefined}
+              tabIndex={day && dayEvents.length > 0 ? 0 : undefined}
+              onClick={() => { if (day && dayEvents.length > 0) setOpenDay(day); }}
+              onKeyDown={(e) => { if (day && dayEvents.length > 0 && (e.key === 'Enter' || e.key === ' ')) setOpenDay(day); }}
+              style={{ minHeight: 52, border: `1px solid rgba(120,100,70,${day ? 0.22 : 0.08})`, borderRadius: 5, padding: 3,
+                background: isToday ? 'rgba(196,154,78,.13)' : 'rgba(255,253,246,.55)',
+                cursor: day && dayEvents.length > 0 ? 'pointer' : 'default' }}>
               {day && <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 12 }}>{day}</div>}
-              {dayEvents.map((e) => <div key={e.id} className="tiny" style={{ color: e.kind === 'Birthday' ? '#7d6a2f' : '#7a4a44', fontSize: 9 }}>• {e.title}</div>)}
+              {shown.map((e) => <div key={e.id} className="tiny" style={{ color: e.kind === 'Birthday' ? '#7d6a2f' : '#7a4a44', fontSize: 9 }}>• {e.title}</div>)}
+              {dayEvents.length > shown.length && (
+                <div className="tiny" style={{ fontSize: 9, color: '#7a6a55' }}>+{dayEvents.length - shown.length} كمان</div>
+              )}
             </div>
           );
         })}
@@ -209,6 +223,37 @@ export function CalendarPage() {
           </div>
         </form>
       )}
+      {openDay !== null && (
+        <div className="day-panel" role="dialog" aria-label={`يوم ${openDay}`} onClick={() => setOpenDay(null)}>
+          <div className="day-panel__sheet" onClick={(e) => e.stopPropagation()}>
+            <div className="day-panel__head">
+              <span className="day-panel__title">{openDay} {monthName}</span>
+              <button className="btn btn--ghost" style={{ padding: '2px 10px' }} onClick={() => setOpenDay(null)}>اقفل</button>
+            </div>
+            {events.filter((e) => new Date(e.startsAt).getDate() === openDay).map((e) => (
+              <div key={e.id} className="day-panel__row">
+                <div className="t1" style={{ fontSize: 14 }}>{e.title}</div>
+                <div className="t2">
+                  {e.kind === 'Birthday'
+                    ? `عيد ميلاد · بيكمل ${e.turning ?? 0}`
+                    : `${new Date(e.startsAt).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })}${e.place ? ` · ${e.place}` : ''}`}
+                </div>
+                {e.kind !== 'Birthday' && (
+                  <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
+                    {['Yes', 'Maybe', 'No'].map((answer) => (
+                      <button key={answer} className={`chip ${e.myAnswer === answer ? 'chip--gold' : ''}`}
+                        onClick={() => calendar.rsvp(e.id, answer).then(load)} style={{ cursor: 'pointer' }}>
+                        {answer === 'Yes' ? 'جاي' : answer === 'Maybe' ? 'ممكن' : 'مش جاي'}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {birthdayNotice && <div className="form-ok">{birthdayNotice}</div>}
       {error && <div className="form-error">{error}</div>}
     </SectionPage>
