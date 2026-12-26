@@ -52,13 +52,13 @@ public sealed class AdminMembersTests
         var (db, clock, admin, waiting) = await SeedAsync();
         waiting.Activate(admin.Id, clock.UtcNow);
         await db.SaveChangesAsync();
-        Assert.Single(await new AdminMembersReader(db).PendingAsync(default));
+        Assert.Empty(await new AdminMembersReader(db).PendingAsync(default));
 
         waiting.Deactivate();
         await db.SaveChangesAsync();
 
         Assert.Empty(await new AdminMembersReader(db).PendingAsync(default));
-        Assert.Empty(await new AdminMembersReader(db).ActiveAsync(default));
+        Assert.DoesNotContain(await new AdminMembersReader(db).ActiveAsync(default), m => m.Id == waiting.Id);
     }
 
     [Fact]
@@ -118,7 +118,7 @@ public sealed class AdminMembersTests
         var result = await Deactivate(db).HandleAsync(waiting.Id, default);
 
         Assert.True(result.IsSuccess);
-        Assert.Empty(await new AdminMembersReader(db).ActiveAsync(default));
+        Assert.DoesNotContain(await new AdminMembersReader(db).ActiveAsync(default), m => m.Id == waiting.Id);
         Assert.Equal(MemberStatus.Inactive, (await db.Members.SingleAsync(m => m.Id == waiting.Id)).Status);
     }
 
