@@ -4,7 +4,7 @@ using Dafter.Domain.Feed;
 namespace Dafter.Application.Engagement.Interfaces;
 
 /// <summary>One member as a picker shows them: a name, and the birthday the calendar counts from.</summary>
-public sealed record MemberChoice(Guid Id, string FullName, DateOnly? BirthDate);
+public sealed record MemberChoice(Guid Id, string Name, DateOnly? BirthDate);
 
 /// <summary>What happens under a post, a dish or a memory: the comments and the reactions.</summary>
 public interface IEngagementService

@@ -37,4 +37,20 @@ public sealed class ProfileSerializationTests
         Assert.Equal(RsvpAnswer.Yes, request!.Answer);
         Assert.Equal(3, request.Headcount);
     }
+
+    /// <summary>
+    /// The member filter reads `name` from this payload. When the record was rewritten with a
+    /// `FullName` property the API started sending `fullName`, every name in the list came out
+    /// blank, and the filter looked empty on a working site.
+    /// </summary>
+    [Fact]
+    public void A_member_choice_sends_the_name_under_name()
+    {
+        var choice = new Dafter.Application.Engagement.Interfaces.MemberChoice(Guid.NewGuid(), "هدى", null);
+
+        var json = JsonSerializer.Serialize(choice, ApiJson.Options);
+
+        Assert.Contains("\"name\"", json);
+        Assert.DoesNotContain("fullName", json);
+    }
 }
