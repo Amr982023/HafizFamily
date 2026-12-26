@@ -27,11 +27,20 @@ export function Filters({ value, onChange, showDay = true, date = true, section,
   refreshKey?: number;
 }) {
   const [members, setMembers] = useState<MemberChoice[]>([]);
+  const [membersState, setMembersState] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [years, setYears] = useState<number[]>([]);
   const thisYear = new Date().getFullYear();
 
   useEffect(() => {
-    directory.members().then(setMembers).catch(() => setMembers([]));
+    let live = true;
+    directory.members()
+      .then((list) => {
+        if (!live) return;
+        setMembers(list);
+        setMembersState(list.length > 0 ? 'ready' : 'failed');
+      })
+      .catch(() => { if (live) { setMembers([]); setMembersState('failed'); } });
+    return () => { live = false; };
   }, []);
 
   useEffect(() => {
@@ -80,7 +89,7 @@ export function Filters({ value, onChange, showDay = true, date = true, section,
 
       <div className="filters__row">
         <span className="filters__label">العضو</span>
-        <MemberPicker members={members} value={value.memberId ?? null} onPick={(id) => set({ memberId: id })} />
+        <MemberPicker members={members} state={membersState} value={value.memberId ?? null} onPick={(id) => set({ memberId: id })} />
         {any ? <button className="btn btn--ghost filters__reset" onClick={() => onChange({})}>امسح الفلتر</button> : null}
       </div>
     </div>
@@ -92,8 +101,9 @@ export function Filters({ value, onChange, showDay = true, date = true, section,
  * the system's colours, and on a dark system the names came out white on a white list. This one is
  * drawn by the page, so a name is always ink on paper.
  */
-function MemberPicker({ members, value, onPick }: {
+function MemberPicker({ members, state, value, onPick }: {
   members: MemberChoice[];
+  state: 'loading' | 'ready' | 'failed';
   value: string | null;
   onPick: (id: string | null) => void;
 }) {
@@ -138,7 +148,8 @@ function MemberPicker({ members, value, onPick }: {
             <button key={m.id} type="button" role="option" aria-selected={value === m.id}
               className={`picker__item ${value === m.id ? 'is-on' : ''}`} onClick={() => pick(m.id)}>{m.name}</button>
           ))}
-          {members.length === 0 && <div className="picker__empty">مفيش أعضاء ظاهرين.</div>}
+          {members.length === 0 && state === 'loading' && <div className="picker__empty">بجيب الأعضاء…</div>}
+          {members.length === 0 && state === 'failed' && <div className="picker__empty">قايمة الأعضاء مش راضية تفتح.</div>}
         </div>
       )}
     </div>
