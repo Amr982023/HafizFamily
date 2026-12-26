@@ -34,7 +34,7 @@ public sealed class EngagementTests
     {
         var (db, clock, amr, salma) = NewContext();
         var post = await new CreatePostHandler(new UnitOfWork(db), clock).HandleAsync(amr.Id, new CreatePostRequest("الغدا", null), default);
-        var handler = new EngagementHandler(db, clock);
+        var handler = new EngagementHandler(new UnitOfWork(db), clock);
 
         await handler.AddCommentAsync(EngagementTarget.Post, post.Value, salma.Id, "أول تعليق", default);
         clock.UtcNow = clock.UtcNow.AddMinutes(3);
@@ -52,7 +52,7 @@ public sealed class EngagementTests
     {
         var (db, clock, amr, salma) = NewContext();
         var dish = await new AddDishHandler(new UnitOfWork(db), clock).HandleAsync(amr.Id, "كشري", Guid.NewGuid(), null, default);
-        var handler = new EngagementHandler(db, clock);
+        var handler = new EngagementHandler(new UnitOfWork(db), clock);
 
         Assert.True((await handler.ToggleReactionAsync(EngagementTarget.Dish, dish.Value, salma.Id, "like", default)).Value);
         var reactors = await handler.ReactorsAsync(EngagementTarget.Dish, dish.Value, default);
@@ -68,7 +68,7 @@ public sealed class EngagementTests
     {
         var (db, clock, amr, salma) = NewContext();
         var memory = await new CreateMemoryHandler(new UnitOfWork(db), clock).HandleAsync(amr.Id, 1998, null, null, "أول صورة", "كلام", new List<Guid> { Guid.NewGuid() }, default);
-        var handler = new EngagementHandler(db, clock);
+        var handler = new EngagementHandler(new UnitOfWork(db), clock);
         await handler.AddCommentAsync(EngagementTarget.Memory, memory.Value, salma.Id, "الله", default);
         await handler.ToggleReactionAsync(EngagementTarget.Memory, memory.Value, salma.Id, "like", default);
 

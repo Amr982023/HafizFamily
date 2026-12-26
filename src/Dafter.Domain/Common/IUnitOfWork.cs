@@ -14,6 +14,8 @@ public interface IUnitOfWork
 
     Feed.IFeedRepository Posts { get; }
 
+    Feed.IEngagementRepository Engagement { get; }
+
     Chat.IChatRepository Chat { get; }
 
     Notifications.INotificationRepository Notifications { get; }

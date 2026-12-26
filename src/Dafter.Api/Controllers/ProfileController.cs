@@ -1,16 +1,16 @@
 using System.Globalization;
 using System.Text.Json;
-using Dafter.Application.Common;
+using Dafter.Application.Members;
+using Dafter.Application.Members.Interfaces;
 using Dafter.Domain.Members;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace Dafter.Api.Controllers;
 
 [Route("api/profile")]
 [Authorize]
-public sealed class ProfileController(IAppDbContext db) : ApiControllerBase
+public sealed class ProfileController(IUpdateProfileHandler profiles) : ApiControllerBase
 {
     /// <summary>
     /// A save carries only the fields it means to change: the body is read as it arrived, so
@@ -19,28 +19,20 @@ public sealed class ProfileController(IAppDbContext db) : ApiControllerBase
     [HttpPut]
     public async Task<IActionResult> Update([FromBody] Dictionary<string, JsonElement> body, CancellationToken ct)
     {
-        var member = await db.Members.FirstOrDefaultAsync(m => m.Id == MemberId, ct);
-        if (member is null) return NotFound();
-
         var fields = new Dictionary<string, JsonElement>(body, StringComparer.OrdinalIgnoreCase);
 
-        member.Apply(new ProfileEdit(
-            fields.ContainsKey("branch"), Text(fields, "branch"),
-            fields.ContainsKey("relation"), Text(fields, "relation"),
-            fields.ContainsKey("birthDate"), Date(fields, "birthDate"),
-            fields.ContainsKey("city"), Text(fields, "city")));
+        var patch = new ProfilePatch(
+            new ProfileEdit(
+                fields.ContainsKey("branch"), Text(fields, "branch"),
+                fields.ContainsKey("relation"), Text(fields, "relation"),
+                fields.ContainsKey("birthDate"), Date(fields, "birthDate"),
+                fields.ContainsKey("city"), Text(fields, "city")),
+            fields.ContainsKey("phone"), Text(fields, "phone"),
+            Flag(fields, "numbersOptIn"),
+            Flag(fields, "mapOptIn"));
 
-        if (fields.ContainsKey("phone")) member.SetPhone(Text(fields, "phone"));
-        if (Flag(fields, "numbersOptIn") is { } numbers) member.SetNumbersOptIn(numbers);
-        if (Flag(fields, "mapOptIn") is { } map) member.SetMapOptIn(map);
-        await db.SaveChangesAsync(ct);
-
-        return Ok(new
-        {
-            member.Id, member.FullName, member.Branch, member.Relation,
-            member.BirthDate, member.City, member.Phone,
-            member.NumbersOptIn, member.MapOptIn
-        });
+        var profile = await profiles.HandleAsync(MemberId, patch, ct);
+        return profile is null ? NotFound() : Ok(profile);
     }
 
     private static string? Text(Dictionary<string, JsonElement> fields, string name) =>

@@ -1,13 +1,12 @@
 using Dafter.Application.Abstractions;
 using Dafter.Application.Common;
-using Dafter.Domain.Feed;
-using Microsoft.EntityFrameworkCore;
-
 using Dafter.Application.Engagement.Interfaces;
+using Dafter.Domain.Common;
+using Dafter.Domain.Feed;
 
 namespace Dafter.Application.Engagement;
 
-public sealed class EngagementHandler(IAppDbContext db, IClock clock) : IEngagementHandler
+public sealed class EngagementHandler(IUnitOfWork unitOfWork, IClock clock) : IEngagementHandler
 {
     public static ReactionTarget ToReaction(EngagementTarget target) => target switch
     {
@@ -16,13 +15,11 @@ public sealed class EngagementHandler(IAppDbContext db, IClock clock) : IEngagem
         _ => ReactionTarget.Memory
     };
 
-    public async Task<IReadOnlyList<CommentDto>> CommentsAsync(EngagementTarget target, Guid targetId, CancellationToken ct) =>
-        await db.Comments.Where(c => c.Target == target && c.TargetId == targetId)
-            .OrderBy(c => c.CreatedAt)
-            .Select(c => new CommentDto(c.Id,
-                db.Members.Where(m => m.Id == c.AuthorId).Select(m => m.FullName).FirstOrDefault() ?? "",
-                c.AuthorId, c.Body, c.CreatedAt))
-            .ToListAsync(ct);
+    public async Task<IReadOnlyList<CommentDto>> CommentsAsync(EngagementTarget target, Guid targetId, CancellationToken ct)
+    {
+        var rows = await unitOfWork.Engagement.CommentsAsync(target, targetId, ct);
+        return rows.Select(c => new CommentDto(c.Id, c.AuthorName, c.AuthorId, c.Body, c.CreatedAt)).ToList();
+    }
 
     public async Task<Result<Guid>> AddCommentAsync(EngagementTarget target, Guid targetId, Guid authorId, string body, CancellationToken ct)
     {
@@ -30,8 +27,8 @@ public sealed class EngagementHandler(IAppDbContext db, IClock clock) : IEngagem
         if (body.Length > 2000) return Result<Guid>.Fail("comment.too_long", "التعليق طويل أوي.");
 
         var comment = new Comment(Guid.NewGuid(), target, targetId, authorId, body, clock.UtcNow);
-        db.Comments.Add(comment);
-        await db.SaveChangesAsync(ct);
+        await unitOfWork.Engagement.AddCommentAsync(comment, ct);
+        await unitOfWork.SaveChangesAsync(ct);
         return Result<Guid>.Ok(comment.Id);
     }
 
@@ -39,32 +36,27 @@ public sealed class EngagementHandler(IAppDbContext db, IClock clock) : IEngagem
     public async Task<Result<bool>> ToggleReactionAsync(EngagementTarget target, Guid targetId, Guid memberId, string kind, CancellationToken ct)
     {
         var reactionTarget = ToReaction(target);
-        var existing = await db.Reactions.FirstOrDefaultAsync(r =>
-            r.Target == reactionTarget && r.TargetId == targetId && r.MemberId == memberId, ct);
+        var existing = await unitOfWork.Engagement.FindReactionAsync(reactionTarget, targetId, memberId, ct);
 
         if (existing is not null)
         {
-            db.Reactions.Remove(existing);
-            await db.SaveChangesAsync(ct);
+            unitOfWork.Engagement.RemoveReaction(existing);
+            await unitOfWork.SaveChangesAsync(ct);
             return Result<bool>.Ok(false);
         }
 
-        db.Reactions.Add(new Reaction
+        await unitOfWork.Engagement.AddReactionAsync(new Reaction
         {
             Id = Guid.NewGuid(), Target = reactionTarget, TargetId = targetId,
             MemberId = memberId, Kind = string.IsNullOrWhiteSpace(kind) ? "like" : kind, CreatedAt = clock.UtcNow
-        });
-        await db.SaveChangesAsync(ct);
+        }, ct);
+        await unitOfWork.SaveChangesAsync(ct);
         return Result<bool>.Ok(true);
     }
 
     public async Task<IReadOnlyList<ReactorDto>> ReactorsAsync(EngagementTarget target, Guid targetId, CancellationToken ct)
     {
-        var reactionTarget = ToReaction(target);
-        return await db.Reactions.Where(r => r.Target == reactionTarget && r.TargetId == targetId)
-            .OrderBy(r => r.CreatedAt)
-            .Select(r => new ReactorDto(r.MemberId,
-                db.Members.Where(m => m.Id == r.MemberId).Select(m => m.FullName).FirstOrDefault() ?? ""))
-            .ToListAsync(ct);
+        var rows = await unitOfWork.Engagement.ReactorsAsync(ToReaction(target), targetId, ct);
+        return rows.Select(r => new ReactorDto(r.MemberId, r.FullName)).ToList();
     }
 }

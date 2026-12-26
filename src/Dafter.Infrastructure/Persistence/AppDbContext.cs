@@ -1,4 +1,3 @@
-using Dafter.Application.Common;
 using Dafter.Domain.Auth;
 using Dafter.Domain.Members;
 using Dafter.Infrastructure.Persistence.Configurations;
@@ -7,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Dafter.Infrastructure.Persistence;
 
 /// <summary>Relational store (Neon project 1). Holds no image bytes.</summary>
-public sealed partial class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options), IAppDbContext
+public sealed partial class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
     public DbSet<Member> Members => Set<Member>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();

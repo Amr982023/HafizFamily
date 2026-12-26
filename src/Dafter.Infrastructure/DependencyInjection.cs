@@ -1,6 +1,5 @@
 using Dafter.Application.Abstractions;
 using Dafter.Application.Auth;
-using Dafter.Application.Common;
 using Dafter.Infrastructure.Caching;
 using Dafter.Infrastructure.Email;
 using Dafter.Infrastructure.Images;
@@ -54,7 +53,6 @@ public static class DependencyInjection
         services.AddDbContext<AppDbContext>(o => o.UseNpgsql(relational, npg => npg.EnableRetryOnFailure(3)));
         services.AddDbContext<ImagesDbContext>(o => o.UseNpgsql(images, npg => npg.EnableRetryOnFailure(3)));
 
-        services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<AppDbContext>());
         services.AddScoped<Dafter.Domain.Common.IUnitOfWork>(sp => new UnitOfWork(sp.GetRequiredService<AppDbContext>()));
 
         // One process-wide cache by default; point Caching:Redis at a free Redis instance to share it.
@@ -90,6 +88,7 @@ public static class DependencyInjection
         services.AddScoped<IEngagementHandler, Dafter.Application.Engagement.EngagementHandler>();
         services.AddScoped<IMemberChoices, Dafter.Application.Engagement.MemberChoices>();
         services.AddScoped<ISetBirthdayHandler, Dafter.Application.Members.SetBirthdayHandler>();
+        services.AddScoped<IUpdateProfileHandler, Dafter.Application.Members.UpdateProfileHandler>();
         services.AddScoped<IAdminMembersReader, Dafter.Application.Admin.AdminMembersReader>();
         services.AddScoped<IRemoveMemberHandler, Dafter.Application.Admin.RemoveMemberHandler>();
         services.AddScoped<IDeactivateMemberHandler, Dafter.Application.Admin.DeactivateMemberHandler>();
