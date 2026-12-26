@@ -55,6 +55,7 @@ public static class DependencyInjection
         services.AddDbContext<ImagesDbContext>(o => o.UseNpgsql(images, npg => npg.EnableRetryOnFailure(3)));
 
         services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<AppDbContext>());
+        services.AddScoped<Dafter.Domain.Common.IUnitOfWork>(sp => new UnitOfWork(sp.GetRequiredService<AppDbContext>()));
 
         // One process-wide cache by default; point Caching:Redis at a free Redis instance to share it.
         var redis = configuration.GetConnectionString("Redis");
