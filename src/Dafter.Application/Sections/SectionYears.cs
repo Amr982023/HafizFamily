@@ -3,9 +3,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Dafter.Application.Sections;
 
-/// <summary>The years a section really holds, newest first.</summary>
-public sealed record SectionYearsDto(IReadOnlyList<int> Years);
-
 /// <summary>
 /// One answer for the filter row every section shares: which years are worth offering.
 /// The years come from what is actually stored, so a year with nothing in it is never

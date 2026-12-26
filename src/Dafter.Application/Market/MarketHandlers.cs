@@ -5,9 +5,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Dafter.Application.Market;
 
-public sealed record MarketItemDto(Guid Id, string Title, string? Description, decimal? Price, bool LendOnly,
-    Guid? ImageId, string OwnerName, Guid OwnerId, string Status, DateTimeOffset CreatedAt, bool Mine);
-
 public sealed class MarketReader(IAppDbContext db)
 {
     public async Task<IReadOnlyList<MarketItemDto>> ListAsync(Guid viewerId, string? status, CancellationToken ct)

@@ -5,10 +5,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Dafter.Application.Chat;
 
-public sealed record MessageDto(Guid Id, Guid AuthorId, string AuthorName, string Body, DateTimeOffset CreatedAt,
-    Guid? ReplyToId, string? ReplyPreview, IReadOnlyList<string> Reactions, bool Deleted, bool DeletedByAdmin,
-    bool CanDelete, DateTimeOffset? DeleteDeadline);
-
 public sealed class ChatReader(IAppDbContext db, IClock clock)
 {
     public async Task<IReadOnlyList<MessageDto>> ListAsync(Guid viewerId, bool isAdmin, DateTimeOffset? before, int take, CancellationToken ct)

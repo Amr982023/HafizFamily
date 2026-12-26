@@ -5,13 +5,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Dafter.Application.Calendar;
 
-public sealed record EventDto(Guid Id, string Title, DateTimeOffset StartsAt, string? Place, string Kind,
-    string CreatedByName, int Yes, int No, int Maybe, int Headcount, string? MyAnswer, bool Cancelled);
-
-public sealed record BirthdayDto(Guid MemberId, string Name, DateOnly BirthDate, int Turning);
-
-public sealed record UpcomingDto(IReadOnlyList<EventDto> Events, IReadOnlyList<BirthdayDto> Birthdays);
-
 public sealed class CalendarReader(IAppDbContext db, IClock clock)
 {
     public async Task<IReadOnlyList<EventDto>> MonthAsync(Guid viewerId, int year, int month, int? day, Guid? memberId, CancellationToken ct)

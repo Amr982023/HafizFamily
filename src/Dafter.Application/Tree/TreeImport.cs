@@ -4,39 +4,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Dafter.Application.Tree;
 
-/// <summary>One line of a dictated family: a name, who it hangs under, and the rest when it is known.
-/// <c>key</c> is only a handle inside the file, so children can point at their parent.</summary>
-public sealed record TreeImportPerson(
-    string? Key = null,
-    Guid? Id = null,
-    string FullName = "",
-    string? ParentKey = null,
-    Guid? ParentId = null,
-    string? Relation = null,
-    string? SpouseName = null,
-    string? Gender = null,
-    int? BirthYear = null,
-    int? DeathYear = null,
-    string? City = null,
-    string? Note = null,
-    Guid? PhotoImageId = null,
-    Guid? MemberId = null);
-
-public sealed record TreeImportRequest(IReadOnlyList<TreeImportPerson>? People = null, bool DryRun = false);
-
-public sealed record TreeImportProblem(string Path, string Code, string Message);
-
-public sealed record TreeImportRow(string? Key, Guid Id, string FullName, string Action);
-
-public sealed record TreeImportResult(bool DryRun, int Created, int Updated, int Unchanged, IReadOnlyList<TreeImportRow> People);
-
-/// <summary>Either a finished import or the list of lines that stop it. Nothing is written while any line is wrong.</summary>
-public sealed record TreeImportOutcome(TreeImportResult? Result, IReadOnlyList<TreeImportProblem> Problems)
-{
-    public static TreeImportOutcome Ok(TreeImportResult result) => new(result, []);
-    public static TreeImportOutcome Invalid(List<TreeImportProblem> problems) => new(null, problems);
-}
-
 /// <summary>
 /// Loads a whole family at once. Every person is matched to an existing one by <c>id</c>, or by the
 /// same name under the same parent, so running the same file twice corrects instead of duplicating.

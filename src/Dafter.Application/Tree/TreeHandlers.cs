@@ -7,13 +7,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Dafter.Application.Tree;
 
-public sealed record PersonDto(Guid Id, string FullName, Guid? MemberId, Guid? ParentPersonId,
-    int? BirthYear, int? DeathYear, string? Relation, string? City, string? Note, Guid? PhotoImageId,
-    string? SpouseName, PersonGender? Gender);
-
-public sealed record PersonPageDto(PersonDto Person, IReadOnlyList<PersonDto> Children,
-    IReadOnlyList<PersonDto> Siblings, int PhotoCount, int MemoryCount);
-
 public sealed class TreeReader(IAppDbContext db)
 {
     private static readonly Expression<Func<Person, PersonDto>> Projection = p => new PersonDto(

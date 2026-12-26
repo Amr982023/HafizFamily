@@ -5,10 +5,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Dafter.Application.Engagement;
 
-public sealed record CommentDto(Guid Id, string AuthorName, Guid AuthorId, string Body, DateTimeOffset CreatedAt);
-public sealed record ReactorDto(Guid MemberId, string Name);
-public sealed record MemberChoice(Guid Id, string Name, DateOnly? BirthDate);
-
 public sealed class EngagementHandler(IAppDbContext db, IClock clock)
 {
     public static ReactionTarget ToReaction(EngagementTarget target) => target switch

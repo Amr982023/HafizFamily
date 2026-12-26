@@ -5,9 +5,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Dafter.Application.Kitchen;
 
-public sealed record DishDto(Guid Id, string Name, string? Note, Guid OwnerId, string OwnerName, Guid ImageId,
-    int Votes, bool VotedByMe, DateTimeOffset CreatedAt, int Likes, bool LikedByMe, int Comments);
-
 public sealed class KitchenReader(IAppDbContext db)
 {
     public async Task<IReadOnlyList<DishDto>> ListAsync(Guid viewerId, string? weekKey, Dafter.Application.Common.SectionFilter? filter, CancellationToken ct)
@@ -48,8 +45,6 @@ public sealed class KitchenReader(IAppDbContext db)
         return all.OrderByDescending(d => d.Votes).FirstOrDefault();
     }
 }
-
-public sealed record WeekWinner(string WeekKey, string Name, string OwnerName, Guid ImageId, int Votes, int Dishes);
 
 public sealed class KitchenArchive(IAppDbContext db)
 {

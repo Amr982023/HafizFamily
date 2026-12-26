@@ -8,11 +8,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Dafter.Application.Admin;
 
-public sealed record PendingMemberDto(Guid Id, string FullName, string Email, DateTimeOffset CreatedAt, bool EmailVerified);
-
-public sealed record ActiveMemberDto(Guid Id, string FullName, string Email, string Role, DateTimeOffset CreatedAt,
-    DateTimeOffset? ActivatedAt);
-
 /// <summary>What the admin dashboard reads: who is waiting at the door, and who is already in.</summary>
 public sealed class AdminMembersReader(IAppDbContext db)
 {
@@ -30,9 +25,6 @@ public sealed class AdminMembersReader(IAppDbContext db)
                 m.Role == MemberRole.Admin ? "Admin" : "Member", m.CreatedAt, m.ActivatedAt))
             .ToListAsync(ct);
 }
-
-/// <summary>Whether the request was deleted outright or only stopped.</summary>
-public sealed record RemovalResult(bool Removed, bool Deactivated);
 
 /// <summary>
 /// Taking a request off the list. A member who wrote nothing is deleted with their session rows; a

@@ -22,6 +22,6 @@ public sealed class BookExporterTests
         Assert.Equal("%PDF", System.Text.Encoding.ASCII.GetString(bytes, 0, 4));
         var text = System.Text.Encoding.Latin1.GetString(bytes);
         Assert.Contains("/Type /Page", text);
-        File.WriteAllBytes("/tmp/dafter-book-test.pdf", bytes);
+        File.WriteAllBytes(Path.Combine(Path.GetTempPath(), "dafter-book-test.pdf"), bytes);
     }
 }
