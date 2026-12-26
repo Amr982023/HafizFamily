@@ -111,7 +111,7 @@ public sealed class MemoryDateTests
         await create.HandleAsync(author.Id, 1998, 6, 29, "أقدم", "", null, default);
         await create.HandleAsync(author.Id, 2024, null, null, "أحدث", "", null, default);
 
-        var years = await new SectionYearsReader(db).HandleAsync("memories", default);
+        var years = await new SectionYearsReader(new SectionYearsRepository(db)).HandleAsync("memories", default);
 
         Assert.Equal(new[] { 2024, 2019, 1998 }, years.Years.ToArray());
     }
@@ -121,7 +121,7 @@ public sealed class MemoryDateTests
     {
         var (db, _, _) = await SeedAsync();
 
-        var years = await new SectionYearsReader(db).HandleAsync("memories", default);
+        var years = await new SectionYearsReader(new SectionYearsRepository(db)).HandleAsync("memories", default);
 
         Assert.Empty(years.Years);
     }
@@ -136,7 +136,7 @@ public sealed class MemoryDateTests
         db.Posts.AddRange(post, gone);
         await db.SaveChangesAsync();
 
-        var years = await new SectionYearsReader(db).HandleAsync("feed", default);
+        var years = await new SectionYearsReader(new SectionYearsRepository(db)).HandleAsync("feed", default);
 
         Assert.Equal(new[] { clock.UtcNow.Year - 2 }, years.Years.ToArray());
     }

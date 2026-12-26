@@ -12,5 +12,7 @@ public interface IUnitOfWork
 
     Feed.IFeedRepository Posts { get; }
 
+    ISectionYearsRepository SectionYears { get; }
+
     Task<int> SaveChangesAsync(CancellationToken ct);
 }
