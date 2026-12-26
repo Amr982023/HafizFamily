@@ -28,6 +28,11 @@ export function MemoriesPage() {
   const [images, setImages] = useState<string[]>([]);
   const [guess, setGuess] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
+  // A memory opens at the top of the notebook: the card you tapped may be far down the page, and
+  // the opened memory starts at its first line, not wherever you happened to be scrolled.
+  useEffect(() => {
+    if (open) window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [open]);
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [edit, setEdit] = useState({ ...emptyDate(), title: '', body: '' });
