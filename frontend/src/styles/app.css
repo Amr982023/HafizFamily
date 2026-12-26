@@ -1626,3 +1626,15 @@
   .framed__media,
   .framed__empty { aspect-ratio: 16 / 10; max-height: 40vh; }
 }
+
+
+/* Native dropdowns follow the notebook's paper, not the operating system's dark theme.
+   On a dark system the <option> text came out white on a white list, so a member list looked
+   like it held two names. */
+select { color-scheme: light; }
+.page select option,
+.filters__select option,
+.memo-edit__pick option {
+  background: #fffdf6;
+  color: #2a251f;
+}

@@ -73,6 +73,8 @@ export interface PersonPage {
   person: Person; children: Person[]; siblings: Person[]; photoCount: number; memoryCount: number;
 }
 export interface CalEvent {
+  /** A birthday arrives as a read-only entry: it carries the age turned and no answers. */
+  turning?: number | null;
   id: string; title: string; startsAt: string; place: string | null; kind: string;
   createdByName: string; yes: number; no: number; maybe: number; headcount: number;
   myAnswer: string | null; cancelled: boolean;

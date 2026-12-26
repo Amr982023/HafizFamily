@@ -9,7 +9,7 @@ public interface IDirectoryService
 {
     Task<IReadOnlyList<TrustEntryDto>> TrustAsync(string? category, CancellationToken ct);
 
-    Task<IReadOnlyList<NumberDto>> NumbersAsync(bool isAdmin, Guid? memberId, CancellationToken ct);
+    Task<IReadOnlyList<NumberDto>> NumbersAsync(Guid viewerId, bool isAdmin, Guid? memberId, CancellationToken ct);
 
     Task<IReadOnlyList<MapPinDto>> MapAsync(CancellationToken ct);
 

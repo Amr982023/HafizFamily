@@ -12,7 +12,7 @@ public sealed class DirectoryController(IDirectoryService directory) : ApiContro
 {
     [HttpGet("numbers")]
     public async Task<IActionResult> Numbers([FromQuery] Guid? memberId = null, CancellationToken ct = default) =>
-        Ok(await directory.NumbersAsync(IsAdmin, memberId, ct));
+        Ok(await directory.NumbersAsync(MemberId, IsAdmin, memberId, ct));
 
     [HttpGet("trust")]
     public async Task<IActionResult> Trust([FromQuery] string? category, CancellationToken ct) => Ok(await directory.TrustAsync(category, ct));

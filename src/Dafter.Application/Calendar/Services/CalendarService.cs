@@ -21,7 +21,13 @@ public sealed class CalendarService(IUnitOfWork unitOfWork, IClock clock) : ICal
         }
 
         var rows = await unitOfWork.Calendar.MonthAsync(from, to, memberId, viewerId, ct);
-        return rows.Select(ToDto).ToList();
+        var events = rows.Select(ToDto).ToList();
+
+        // A birthday is one date on the member, not an event, so it never reached the month view
+        // and a month filter showed nothing for it. It is added here as a read-only entry for the
+        // month (and the day) being looked at, so it shows up wherever a month shows up.
+        events.AddRange(await BirthdaysInMonthAsync(year, month, day, memberId, ct));
+        return events.OrderBy(e => e.StartsAt).ToList();
     }
 
     /// <summary>Birthdays come from member profiles, so nobody enters them twice.</summary>
@@ -113,7 +119,29 @@ public sealed class CalendarService(IUnitOfWork unitOfWork, IClock clock) : ICal
         return Result<bool>.Ok(true);
     }
 
+    /// <summary>The birthdays that fall in this month, as entries the calendar can draw.</summary>
+    private async Task<IReadOnlyList<EventDto>> BirthdaysInMonthAsync(int year, int month, int? day, Guid? memberId, CancellationToken ct)
+    {
+        var members = await unitOfWork.Calendar.BirthdaysAsync(ct);
+        var rows = new List<EventDto>();
+
+        foreach (var member in members)
+        {
+            var birth = member.BirthDate;
+            if (birth.Month != month) continue;
+            if (day is not null && birth.Day != day.Value) continue;
+            if (memberId is not null && member.Id != memberId.Value) continue;
+
+            var startsAt = new DateTimeOffset(new DateTime(year, month, birth.Day, 0, 0, 0, DateTimeKind.Utc));
+            var turning = year - birth.Year;
+            rows.Add(new EventDto(member.Id, $"عيد ميلاد {member.FullName}", startsAt, null, "Birthday",
+                member.FullName, 0, 0, 0, 0, null, false, turning));
+        }
+
+        return rows;
+    }
+
     private static EventDto ToDto(EventRow e) =>
         new(e.Id, e.Title, e.StartsAt, e.Place, e.Kind.ToString(), e.CreatorName,
-            e.Yes, e.No, e.Maybe, e.Headcount, e.ViewerAnswer, e.Cancelled);
+            e.Yes, e.No, e.Maybe, e.Headcount, e.ViewerAnswer, e.Cancelled, null);
 }

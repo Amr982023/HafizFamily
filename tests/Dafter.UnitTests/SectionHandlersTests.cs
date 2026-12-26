@@ -137,17 +137,19 @@ public sealed class SectionHandlersTests
         db.Members.Add(other);
         await db.SaveChangesAsync();
 
-        // Not opted in: absent for everyone but the admin, and null for the admin.
-        var hiddenForMember = await new DirectoryService(new UnitOfWork(db), clock).NumbersAsync(false, null, default);
-        Assert.DoesNotContain(hiddenForMember, r => r.MemberId == other.Id);
+        // Not opted in: hidden from everyone else, and the number is null even for the admin.
+        // The owner still sees their own row, so they can tell what is saved and whether it shows.
+        var hiddenForMember = await new DirectoryService(new UnitOfWork(db), clock).NumbersAsync(other.Id, false, null, default);
+        Assert.Null(hiddenForMember.Single(r => r.MemberId == other.Id).Phone);
+        Assert.Single(hiddenForMember);
 
-        var hiddenForAdmin = await new DirectoryService(new UnitOfWork(db), clock).NumbersAsync(true, null, default);
+        var hiddenForAdmin = await new DirectoryService(new UnitOfWork(db), clock).NumbersAsync(admin.Id, true, null, default);
         Assert.Null(hiddenForAdmin.Single(r => r.MemberId == other.Id).Phone);
 
         other.SetNumbersOptIn(true);
         await db.SaveChangesAsync();
 
-        var shown = await new DirectoryService(new UnitOfWork(db), clock).NumbersAsync(false, null, default);
+        var shown = await new DirectoryService(new UnitOfWork(db), clock).NumbersAsync(other.Id, false, null, default);
         Assert.Equal("01000000000", shown.Single(r => r.MemberId == other.Id).Phone);
     }
 

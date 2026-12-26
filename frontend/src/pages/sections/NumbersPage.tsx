@@ -27,7 +27,11 @@ export function NumbersPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filter]);
 
+  // The list always carries your own row now, so the state line reads from what was saved,
+  // whether or not the number is showing to anyone else.
   const mine = rows.find((row) => row.memberId === member?.id);
+  const myNumber = mine?.phone ?? member?.phone ?? null;
+  const showing = mine?.optedIn ?? false;
 
   async function toggle(optIn: boolean) {
     await profile.update({ numbersOptIn: optIn, phone: phone || undefined });
@@ -46,8 +50,8 @@ export function NumbersPage() {
             رقمك مش بيظهر لحد غير لما تختار إنت. لو قفلت الاختيار، الرقم بيتشال من الصفحة على طول.
           </div>
           <div className="card" style={{ marginTop: 12 }}>
-            <div className="small">حالتك: {mine?.optedIn ? 'رقمك ظاهر' : 'رقمك مخفي'}</div>
-            <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={mine?.phone ?? 'اكتب رقمك'}
+            <div className="small">حالتك: {showing ? 'رقمك ظاهر' : 'رقمك مخفي'}{myNumber ? ` · ${myNumber}` : ''}</div>
+            <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={myNumber ?? 'اكتب رقمك'}
               dir="ltr" style={{ width: '100%', height: 38, marginTop: 8, borderRadius: 8, border: '1px solid rgba(120,100,70,.3)', padding: '0 10px', background: 'rgba(255,255,255,.6)' }} />
             <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
               <button className="btn btn--gold" onClick={() => toggle(true)}>أظهر رقمي</button>

@@ -118,6 +118,9 @@ export function CalendarPage() {
               <div key={event.id} className="card" style={{ marginBottom: 8 }}>
                 <div className="t1" style={{ fontSize: 15 }}>{event.title}</div>
                 <div className="t2">{new Date(event.startsAt).toLocaleDateString('ar-EG')}{event.place ? ` · ${event.place}` : ''}</div>
+                {event.kind === 'Birthday' ? (
+                  <div className="tiny" style={{ marginTop: 4 }}>عيد ميلاد · بيكمل {event.turning ?? 0}</div>
+                ) : (<>
                 <div className="tiny" style={{ marginTop: 4 }}>{event.yes} جايين · {event.maybe} ممكن · {event.headcount} فرد</div>
                 <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
                   {['Yes', 'Maybe', 'No'].map((answer) => (
@@ -127,6 +130,7 @@ export function CalendarPage() {
                     </button>
                   ))}
                 </div>
+                </>)}
               </div>
             ))}
             <div className="hand" style={{ fontSize: 20, marginTop: 12 }}>أعياد ميلاد قريبة</div>
@@ -153,7 +157,7 @@ export function CalendarPage() {
           return (
             <div key={index} style={{ minHeight: 52, border: `1px solid rgba(120,100,70,${day ? 0.22 : 0.08})`, borderRadius: 5, padding: 3, background: isToday ? 'rgba(196,154,78,.13)' : 'rgba(255,253,246,.55)' }}>
               {day && <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 12 }}>{day}</div>}
-              {dayEvents.map((e) => <div key={e.id} className="tiny" style={{ color: '#7a4a44', fontSize: 9 }}>• {e.title}</div>)}
+              {dayEvents.map((e) => <div key={e.id} className="tiny" style={{ color: e.kind === 'Birthday' ? '#7d6a2f' : '#7a4a44', fontSize: 9 }}>• {e.title}</div>)}
             </div>
           );
         })}

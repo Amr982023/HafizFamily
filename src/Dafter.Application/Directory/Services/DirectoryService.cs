@@ -19,10 +19,10 @@ public sealed class DirectoryService(IUnitOfWork unitOfWork, IClock clock) : IDi
             t.UsedByName, t.CreatedAt)).ToList();
     }
 
-    /// <summary>Opt-in only: a member's number appears because they chose to show it.</summary>
-    public async Task<IReadOnlyList<NumberDto>> NumbersAsync(bool isAdmin, Guid? memberId, CancellationToken ct)
+    /// <summary>Opt-in only, with your own row always visible so you can see what you saved.</summary>
+    public async Task<IReadOnlyList<NumberDto>> NumbersAsync(Guid viewerId, bool isAdmin, Guid? memberId, CancellationToken ct)
     {
-        var rows = await unitOfWork.Directory.NumbersAsync(isAdmin, memberId, ct);
+        var rows = await unitOfWork.Directory.NumbersAsync(viewerId, isAdmin, memberId, ct);
         return rows.Select(m => new NumberDto(m.MemberId, m.FullName, m.Phone, m.Branch, m.OptedIn)).ToList();
     }
 

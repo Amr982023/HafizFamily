@@ -127,8 +127,8 @@ public sealed class EngagementTests
         await db.SaveChangesAsync();
 
         var reader = new Dafter.Application.Directory.DirectoryService(new UnitOfWork(db), new TestClock());
-        Assert.Equal(2, (await reader.NumbersAsync(true, null, default)).Count);
-        var one = await reader.NumbersAsync(true, salma.Id, default);
+        Assert.Equal(2, (await reader.NumbersAsync(salma.Id, true, null, default)).Count);
+        var one = await reader.NumbersAsync(salma.Id, true, salma.Id, default);
         Assert.Single(one);
         Assert.Equal("سلمى", one[0].Name);
     }

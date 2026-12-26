@@ -19,9 +19,13 @@ public sealed class DirectoryRepository(AppDbContext db) : GenericRepository<Tru
             .ToListAsync(ct);
     }
 
-    /// <summary>Opt-in only: a member's number appears because they chose to show it.</summary>
-    public async Task<IReadOnlyList<NumberRow>> NumbersAsync(bool isAdmin, Guid? memberId, CancellationToken ct) =>
-        await db.Members.Where(m => m.Status == MemberStatus.Active && (isAdmin || m.NumbersOptIn)
+    /// <summary>
+    /// Opt-in only: a member's number appears because they chose to show it. Their own row is always
+    /// there, so they can see the number they saved and whether it is showing.
+    /// </summary>
+    public async Task<IReadOnlyList<NumberRow>> NumbersAsync(Guid viewerId, bool isAdmin, Guid? memberId, CancellationToken ct) =>
+        await db.Members.Where(m => m.Status == MemberStatus.Active
+                                    && (isAdmin || m.NumbersOptIn || m.Id == viewerId)
                                     && (memberId == null || m.Id == memberId))
             .OrderBy(m => m.FullName)
             .Select(m => new NumberRow(m.Id, m.FullName, m.NumbersOptIn ? m.Phone : null, m.Branch, m.NumbersOptIn))

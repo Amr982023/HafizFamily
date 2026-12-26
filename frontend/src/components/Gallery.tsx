@@ -33,7 +33,7 @@ export function Gallery({ imageIds }: { imageIds: string[] }) {
     return (
       <div style={{ marginTop: 8 }}>
         <button onClick={() => setZoomed(true)} style={{ border: 0, padding: 0, background: 'none', cursor: 'zoom-in', display: 'block', width: '100%' }}>
-          <Photo imageId={imageIds[0]} width="100%" height={220} radius={6} />
+          <Photo imageId={imageIds[0]} width="100%" height={220} radius={6} fit="contain" />
         </button>
       </div>
     );
@@ -52,7 +52,7 @@ export function Gallery({ imageIds }: { imageIds: string[] }) {
         }}
       >
         <button onClick={() => setZoomed(true)} style={{ border: 0, padding: 0, background: 'none', cursor: 'zoom-in', display: 'block', width: '100%' }}>
-          <Photo imageId={imageIds[index]} width="100%" height={240} radius={6} />
+          <Photo imageId={imageIds[index]} width="100%" height={240} radius={6} fit="contain" />
         </button>
         <button aria-label="السابق" onClick={() => go(index + 1)} className="gallery__arrow gallery__arrow--next">‹</button>
         <button aria-label="التالي" onClick={() => go(index - 1)} className="gallery__arrow gallery__arrow--prev">›</button>
@@ -76,7 +76,7 @@ export function Gallery({ imageIds }: { imageIds: string[] }) {
 
       {zoomed && (
         <div className="gallery__zoom" onClick={() => setZoomed(false)}>
-          <Photo imageId={imageIds[index]} width="min(92vw, 1100px)" height="80vh" radius={8} full />
+          <Photo imageId={imageIds[index]} width="min(92vw, 1100px)" height="80vh" radius={8} full fit="contain" />
           <button className="gallery__zoom-close" onClick={() => setZoomed(false)}>×</button>
           <button className="gallery__arrow gallery__arrow--next" onClick={(e) => { e.stopPropagation(); go(index + 1); }}>‹</button>
           <button className="gallery__arrow gallery__arrow--prev" onClick={(e) => { e.stopPropagation(); go(index - 1); }}>›</button>

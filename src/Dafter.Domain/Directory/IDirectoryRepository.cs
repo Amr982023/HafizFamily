@@ -12,7 +12,7 @@ public interface IDirectoryRepository : Common.IRepository<TrustEntry>
 {
     Task<IReadOnlyList<TrustRow>> TrustAsync(TrustCategory? category, CancellationToken ct);
 
-    Task<IReadOnlyList<NumberRow>> NumbersAsync(bool isAdmin, Guid? memberId, CancellationToken ct);
+    Task<IReadOnlyList<NumberRow>> NumbersAsync(Guid viewerId, bool isAdmin, Guid? memberId, CancellationToken ct);
 
     Task<IReadOnlyList<MapPinRow>> MapAsync(CancellationToken ct);
 }
