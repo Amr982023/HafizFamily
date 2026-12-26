@@ -1,9 +1,0 @@
-using Dafter.Application.Common;
-using Dafter.Domain.Feed;
-
-namespace Dafter.Application.Feed.Interfaces;
-
-public interface ICreatePostHandler
-{
-    Task<Result<Guid>> HandleAsync(Guid authorId, CreatePostRequest request, CancellationToken ct);
-}

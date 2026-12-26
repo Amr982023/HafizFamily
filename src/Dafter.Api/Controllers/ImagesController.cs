@@ -1,14 +1,15 @@
 using System.Security.Claims;
-using Dafter.Application.Abstractions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+
+using Dafter.Application.Images.Interfaces;
 
 namespace Dafter.Api.Controllers;
 
 [ApiController]
 [Route("api/images")]
 [Authorize]
-public sealed class ImagesController(IImageProcessor processor, IImageStore store) : ControllerBase
+public sealed class ImagesController(IImageService images) : ControllerBase
 {
     private const long MaxBytes = 15 * 1024 * 1024;
     private static readonly string[] Allowed = ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"];
@@ -23,16 +24,15 @@ public sealed class ImagesController(IImageProcessor processor, IImageStore stor
         if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var ownerId)) return Unauthorized();
 
         await using var stream = file.OpenReadStream();
-        var processed = await processor.ProcessAsync(stream, ct);
-        var id = await store.SaveAsync(ownerId, processed, ct);
+        var stored = await images.UploadAsync(ownerId, stream, ct);
 
-        return Created($"/api/images/{id}", new { id, processed.Width, processed.Height });
+        return Created($"/api/images/{stored.Id}", new { id = stored.Id, stored.Width, stored.Height });
     }
 
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> Get(Guid id, [FromQuery] bool thumb = false, CancellationToken ct = default)
     {
-        var image = await store.ReadAsync(id, thumb, ct);
+        var image = await images.ReadAsync(id, thumb, ct);
         if (image is null) return NotFound();
         Response.Headers.CacheControl = "private, max-age=31536000, immutable";
         return File(image.Bytes, image.ContentType);

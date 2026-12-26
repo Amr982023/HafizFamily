@@ -36,3 +36,13 @@ public sealed class FakeDistributedCache : IDistributedCache
         return Task.CompletedTask;
     }
 }
+
+/// <summary>A cache that never stores anything: services that only invalidate it do not care.</summary>
+public sealed class NoCache : Dafter.Application.Abstractions.ICacheService
+{
+    public Task<T?> GetOrCreateAsync<T>(string key, Func<CancellationToken, Task<T?>> factory,
+        TimeSpan? ttl = null, CancellationToken cancellationToken = default) where T : class =>
+        factory(cancellationToken);
+
+    public Task RemoveAsync(string key, CancellationToken ct) => Task.CompletedTask;
+}

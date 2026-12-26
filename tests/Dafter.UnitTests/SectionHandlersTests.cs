@@ -38,10 +38,10 @@ public sealed class SectionHandlersTests
     public async Task A_post_comes_back_in_the_feed_with_its_author()
     {
         var (db, clock, member) = NewContext();
-        var created = await new CreatePostHandler(new UnitOfWork(db), clock).HandleAsync(member.Id, new CreatePostRequest("لمّة الجمعة", null), default);
+        var created = await new FeedService(new UnitOfWork(db), clock).CreatePostAsync(member.Id, new CreatePostRequest("لمّة الجمعة", null), default);
         Assert.True(created.IsSuccess);
 
-        var feed = await new FeedReader(new UnitOfWork(db)).ListAsync(member.Id, 20, null, null, default);
+        var feed = await new FeedService(new UnitOfWork(db), clock).ListAsync(member.Id, 20, null, null, default);
         Assert.Single(feed);
         Assert.Equal("لمّة الجمعة", feed[0].Body);
         Assert.Equal("أمين", feed[0].AuthorName);
@@ -52,10 +52,10 @@ public sealed class SectionHandlersTests
     public async Task Voting_twice_takes_the_vote_back()
     {
         var (db, clock, member) = NewContext();
-        var dishId = (await new AddDishHandler(new UnitOfWork(db), clock).HandleAsync(member.Id, "فتة", Guid.NewGuid(), null, default)).Value;
+        var dishId = (await new KitchenService(new UnitOfWork(db), clock).AddDishAsync(member.Id, "فتة", Guid.NewGuid(), null, default)).Value;
 
-        var first = await new VoteDishHandler(new UnitOfWork(db), clock).HandleAsync(member.Id, dishId, default);
-        var second = await new VoteDishHandler(new UnitOfWork(db), clock).HandleAsync(member.Id, dishId, default);
+        var first = await new KitchenService(new UnitOfWork(db), clock).VoteAsync(member.Id, dishId, default);
+        var second = await new KitchenService(new UnitOfWork(db), clock).VoteAsync(member.Id, dishId, default);
 
         Assert.Equal(1, first.Value);
         Assert.Equal(0, second.Value);
@@ -65,7 +65,7 @@ public sealed class SectionHandlersTests
     public async Task A_dish_needs_an_image()
     {
         var (db, clock, member) = NewContext();
-        var result = await new AddDishHandler(new UnitOfWork(db), clock).HandleAsync(member.Id, "فتة", Guid.Empty, null, default);
+        var result = await new KitchenService(new UnitOfWork(db), clock).AddDishAsync(member.Id, "فتة", Guid.Empty, null, default);
         Assert.False(result.IsSuccess);
         Assert.Equal("dish.image_required", result.Error!.Code);
     }
@@ -74,16 +74,16 @@ public sealed class SectionHandlersTests
     public async Task A_message_can_be_deleted_inside_five_minutes_and_not_after()
     {
         var (db, clock, member) = NewContext();
-        var send = new SendMessageHandler(new UnitOfWork(db), clock);
-        var delete = new DeleteMessageHandler(new UnitOfWork(db), clock);
+        var send = new ChatService(new UnitOfWork(db), clock);
+        var delete = new ChatService(new UnitOfWork(db), clock);
 
-        var inside = (await send.HandleAsync(member.Id, "كلام", null, default)).Value;
+        var inside = (await send.SendAsync(member.Id, "كلام", null, default)).Value;
         clock.UtcNow = clock.UtcNow.AddMinutes(4);
-        Assert.True((await delete.HandleAsync(member.Id, false, inside, default)).IsSuccess);
+        Assert.True((await delete.DeleteAsync(member.Id, false, inside, default)).IsSuccess);
 
-        var outside = (await send.HandleAsync(member.Id, "كلام تاني", null, default)).Value;
+        var outside = (await send.SendAsync(member.Id, "كلام تاني", null, default)).Value;
         clock.UtcNow = clock.UtcNow.AddMinutes(6);
-        var late = await delete.HandleAsync(member.Id, false, outside, default);
+        var late = await delete.DeleteAsync(member.Id, false, outside, default);
         Assert.False(late.IsSuccess);
         Assert.Equal("message.window_closed", late.Error!.Code);
     }
@@ -96,8 +96,8 @@ public sealed class SectionHandlersTests
         db.Members.Add(other);
         await db.SaveChangesAsync();
 
-        var messageId = (await new SendMessageHandler(new UnitOfWork(db), clock).HandleAsync(other.Id, "هحط صورة", null, default)).Value;
-        var result = await new DeleteMessageHandler(new UnitOfWork(db), clock).HandleAsync(admin.Id, true, messageId, default);
+        var messageId = (await new ChatService(new UnitOfWork(db), clock).SendAsync(other.Id, "هحط صورة", null, default)).Value;
+        var result = await new ChatService(new UnitOfWork(db), clock).DeleteAsync(admin.Id, true, messageId, default);
 
         Assert.True(result.IsSuccess);
         Assert.Equal(1, await db.ModerationLog.CountAsync());
@@ -107,7 +107,7 @@ public sealed class SectionHandlersTests
     public async Task A_memory_with_an_impossible_year_is_refused()
     {
         var (db, clock, member) = NewContext();
-        var result = await new CreateMemoryHandler(new UnitOfWork(db), clock).HandleAsync(member.Id, 1800, null, null, "حاجة", "", null, default);
+        var result = await new MemoriesService(new UnitOfWork(db), clock).CreateAsync(member.Id, 1800, null, null, "حاجة", "", null, default);
         Assert.False(result.IsSuccess);
         Assert.Equal("memory.bad_year", result.Error!.Code);
     }
@@ -116,8 +116,8 @@ public sealed class SectionHandlersTests
     public async Task An_rsvp_updates_instead_of_duplicating()
     {
         var (db, clock, member) = NewContext();
-        var write = new EventWriteHandler(new UnitOfWork(db), clock);
-        var eventId = (await write.CreateAsync(member.Id, "لمّة", clock.UtcNow.AddDays(2), "بيتنا", Domain.Calendar.EventKind.Gathering, default)).Value;
+        var write = new CalendarService(new UnitOfWork(db), clock);
+        var eventId = (await write.CreateEventAsync(member.Id, "لمّة", clock.UtcNow.AddDays(2), "بيتنا", Domain.Calendar.EventKind.Gathering, default)).Value;
 
         await write.RsvpAsync(member.Id, eventId, Domain.Calendar.RsvpAnswer.Yes, 2, default);
         await write.RsvpAsync(member.Id, eventId, Domain.Calendar.RsvpAnswer.Yes, 5, default);
@@ -138,16 +138,16 @@ public sealed class SectionHandlersTests
         await db.SaveChangesAsync();
 
         // Not opted in: absent for everyone but the admin, and null for the admin.
-        var hiddenForMember = await new DirectoryReader(new UnitOfWork(db)).NumbersAsync(false, null, default);
+        var hiddenForMember = await new DirectoryService(new UnitOfWork(db), clock).NumbersAsync(false, null, default);
         Assert.DoesNotContain(hiddenForMember, r => r.MemberId == other.Id);
 
-        var hiddenForAdmin = await new DirectoryReader(new UnitOfWork(db)).NumbersAsync(true, null, default);
+        var hiddenForAdmin = await new DirectoryService(new UnitOfWork(db), clock).NumbersAsync(true, null, default);
         Assert.Null(hiddenForAdmin.Single(r => r.MemberId == other.Id).Phone);
 
         other.SetNumbersOptIn(true);
         await db.SaveChangesAsync();
 
-        var shown = await new DirectoryReader(new UnitOfWork(db)).NumbersAsync(false, null, default);
+        var shown = await new DirectoryService(new UnitOfWork(db), clock).NumbersAsync(false, null, default);
         Assert.Equal("01000000000", shown.Single(r => r.MemberId == other.Id).Phone);
     }
 
@@ -159,7 +159,7 @@ public sealed class SectionHandlersTests
         db.Members.Add(other);
         await db.SaveChangesAsync();
 
-        var write = new MarketWriteHandler(new UnitOfWork(db), clock);
+        var write = new MarketService(new UnitOfWork(db), clock);
         var itemId = (await write.CreateAsync(other.Id, "طربيزة", null, 2500m, false, null, default)).Value;
 
         var byOther = await write.SetStatusAsync(admin.Id, false, itemId, Domain.Market.MarketStatus.Closed, default);
@@ -174,11 +174,11 @@ public sealed class SectionHandlersTests
     public async Task A_person_page_lists_the_children()
     {
         var (db, clock, _) = NewContext();
-        var write = new TreeWriteHandler(new UnitOfWork(db), clock);
+        var write = new TreeService(new UnitOfWork(db), clock);
         var root = (await write.AddAsync("الحاج عبد الحفيظ", null, null, 1928, "الجد", "القاهرة", null, null, default)).Value;
         await write.AddAsync("عم محمود", root, null, 1952, "ابن", "الجيزة", null, null, default);
 
-        var page = await new TreeReader(new UnitOfWork(db)).PersonAsync(root, default);
+        var page = await new TreeService(new UnitOfWork(db), clock).PersonAsync(root, default);
         Assert.NotNull(page);
         Assert.Single(page!.Children);
         Assert.Equal("عم محمود", page.Children[0].FullName);
@@ -215,11 +215,11 @@ public sealed class NotificationTests
     {
         var (db, clock, admin) = NewContext();
         var hoda = ActiveMember(db, clock, "هدى", "hoda@dafter.local");
-        var send = new Dafter.Application.Chat.SendMessageHandler(new UnitOfWork(db), clock);
+        var send = new Dafter.Application.Chat.ChatService(new UnitOfWork(db), clock);
 
-        var original = (await send.HandleAsync(hoda.Id, "مين جاي بكرة؟", null, default)).Value;
+        var original = (await send.SendAsync(hoda.Id, "مين جاي بكرة؟", null, default)).Value;
         clock.UtcNow = clock.UtcNow.AddMinutes(1);
-        await send.HandleAsync(admin.Id, "أنا جاي", original, default);
+        await send.SendAsync(admin.Id, "أنا جاي", original, default);
 
         var forHoda = await db.Notifications.CountAsync(n => n.MemberId == hoda.Id);
         var forAdmin = await db.Notifications.CountAsync(n => n.MemberId == admin.Id);
@@ -234,9 +234,9 @@ public sealed class NotificationTests
     {
         var (db, clock, admin) = NewContext();
         var hoda = ActiveMember(db, clock, "هدى", "hoda2@dafter.local");
-        var write = new Dafter.Application.Calendar.EventWriteHandler(new UnitOfWork(db), clock);
+        var write = new Dafter.Application.Calendar.CalendarService(new UnitOfWork(db), clock);
 
-        var eventId = (await write.CreateAsync(admin.Id, "لمّة", clock.UtcNow.AddDays(3), "بيتنا", Domain.Calendar.EventKind.Gathering, default)).Value;
+        var eventId = (await write.CreateEventAsync(admin.Id, "لمّة", clock.UtcNow.AddDays(3), "بيتنا", Domain.Calendar.EventKind.Gathering, default)).Value;
         db.Notifications.RemoveRange(db.Notifications);
         await db.SaveChangesAsync();
 
@@ -252,7 +252,7 @@ public sealed class NotificationTests
     public async Task Unread_is_decided_by_the_members_own_last_seen_marker()
     {
         var (db, clock, admin) = NewContext();
-        var reader = new Dafter.Application.Notifications.NotificationReader(new UnitOfWork(db), clock);
+        var reader = new Dafter.Application.Notifications.NotificationsService(new UnitOfWork(db), clock);
 
         db.Notifications.Add(Domain.Notifications.Notification.Create(admin.Id,
             Domain.Notifications.NotificationKind.MemoryNew, "memories", "ذكرى", null, null, clock.UtcNow));
@@ -261,7 +261,7 @@ public sealed class NotificationTests
         var before = await reader.FeedAsync(admin.Id, 20, default);
         Assert.Equal(1, before.Unread);
 
-        await new Dafter.Application.Notifications.MarkNotificationsSeenHandler(new UnitOfWork(db), clock).HandleAsync(admin.Id, default);
+        await new Dafter.Application.Notifications.NotificationsService(new UnitOfWork(db), clock).MarkSeenAsync(admin.Id, default);
 
         var after = await reader.FeedAsync(admin.Id, 20, default);
         Assert.Equal(0, after.Unread);
@@ -283,8 +283,7 @@ public sealed class MemoryPhotoOrderTests
         await db.SaveChangesAsync();
 
         var ids = new[] { Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid() };
-        var memoryId = (await new CreateMemoryHandler(new UnitOfWork(db), clock)
-            .HandleAsync(author.Id, 1987, null, null, "أول لمّة", "", ids, default)).Value;
+        var memoryId = (await new MemoriesService(new UnitOfWork(db), clock).CreateAsync(author.Id, 1987, null, null, "أول لمّة", "", ids, default)).Value;
 
         var stored = await db.MemoryImages.Where(i => i.MemoryId == memoryId)
             .OrderBy(i => i.Position).Select(i => i.ImageId).ToListAsync();

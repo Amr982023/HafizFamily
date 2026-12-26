@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Text.Json;
-using Dafter.Application.Members;
 using Dafter.Application.Members.Interfaces;
 using Dafter.Domain.Members;
 using Microsoft.AspNetCore.Authorization;
@@ -10,7 +9,7 @@ namespace Dafter.Api.Controllers;
 
 [Route("api/profile")]
 [Authorize]
-public sealed class ProfileController(IUpdateProfileHandler profiles) : ApiControllerBase
+public sealed class ProfileController(IMembersService members) : ApiControllerBase
 {
     /// <summary>
     /// A save carries only the fields it means to change: the body is read as it arrived, so
@@ -31,7 +30,7 @@ public sealed class ProfileController(IUpdateProfileHandler profiles) : ApiContr
             Flag(fields, "numbersOptIn"),
             Flag(fields, "mapOptIn"));
 
-        var profile = await profiles.HandleAsync(MemberId, patch, ct);
+        var profile = await members.UpdateProfileAsync(MemberId, patch, ct);
         return profile is null ? NotFound() : Ok(profile);
     }
 

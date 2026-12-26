@@ -22,8 +22,7 @@ public sealed class EditMemoryTests
         db.Members.AddRange(author, other, admin);
         await db.SaveChangesAsync();
 
-        var memoryId = (await new CreateMemoryHandler(new UnitOfWork(db), clock)
-            .HandleAsync(author.Id, 1987, null, null, "أول لمّة", "في بيت الجد", [Guid.NewGuid(), Guid.NewGuid()], default)).Value;
+        var memoryId = (await new MemoriesService(new UnitOfWork(db), new TestClock()).CreateAsync(author.Id, 1987, null, null, "أول لمّة", "في بيت الجد", [Guid.NewGuid(), Guid.NewGuid()], default)).Value;
 
         return (db, author, other, admin, memoryId);
     }
@@ -38,8 +37,7 @@ public sealed class EditMemoryTests
             .OrderBy(i => i.Position).Select(i => i.ImageId).ToListAsync();
         var kept = current[0];
 
-        var result = await new EditMemoryHandler(new UnitOfWork(db))
-            .HandleAsync(author.Id, false, memoryId, 1987, null, null, "أول لمّة", "في بيت الجد", [kept, extra], null, default);
+        var result = await new MemoriesService(new UnitOfWork(db), new TestClock()).EditAsync(author.Id, false, memoryId, 1987, null, null, "أول لمّة", "في بيت الجد", [kept, extra], null, default);
 
         Assert.True(result.IsSuccess);
         var after = await db.MemoryImages.Where(i => i.MemoryId == memoryId)
@@ -53,8 +51,7 @@ public sealed class EditMemoryTests
         var (db, author, _, _, memoryId) = await SeedAsync();
         var before = await db.MemoryImages.Where(i => i.MemoryId == memoryId).Select(i => i.ImageId).ToListAsync();
 
-        var result = await new EditMemoryHandler(new UnitOfWork(db))
-            .HandleAsync(author.Id, false, memoryId, 1988, null, null, "أول لمّة في بيت الجد", "حكاية أطول", null, null, default);
+        var result = await new MemoriesService(new UnitOfWork(db), new TestClock()).EditAsync(author.Id, false, memoryId, 1988, null, null, "أول لمّة في بيت الجد", "حكاية أطول", null, null, default);
 
         Assert.True(result.IsSuccess);
         var memory = await db.Memories.SingleAsync(m => m.Id == memoryId);
@@ -69,13 +66,11 @@ public sealed class EditMemoryTests
     {
         var (db, _, other, admin, memoryId) = await SeedAsync();
 
-        var refused = await new EditMemoryHandler(new UnitOfWork(db))
-            .HandleAsync(other.Id, false, memoryId, 1987, null, null, "عنوان تاني", "", null, null, default);
+        var refused = await new MemoriesService(new UnitOfWork(db), new TestClock()).EditAsync(other.Id, false, memoryId, 1987, null, null, "عنوان تاني", "", null, null, default);
         Assert.False(refused.IsSuccess);
         Assert.Equal("memory.forbidden", refused.Error!.Code);
 
-        var allowed = await new EditMemoryHandler(new UnitOfWork(db))
-            .HandleAsync(admin.Id, true, memoryId, 1987, null, null, "عنوان تاني", "", null, null, default);
+        var allowed = await new MemoriesService(new UnitOfWork(db), new TestClock()).EditAsync(admin.Id, true, memoryId, 1987, null, null, "عنوان تاني", "", null, null, default);
         Assert.True(allowed.IsSuccess);
     }
 
@@ -84,8 +79,7 @@ public sealed class EditMemoryTests
     {
         var (db, author, _, _, memoryId) = await SeedAsync();
 
-        var result = await new EditMemoryHandler(new UnitOfWork(db))
-            .HandleAsync(author.Id, false, memoryId, 1200, null, null, "عنوان", "", null, null, default);
+        var result = await new MemoriesService(new UnitOfWork(db), new TestClock()).EditAsync(author.Id, false, memoryId, 1200, null, null, "عنوان", "", null, null, default);
 
         Assert.False(result.IsSuccess);
         Assert.Equal("memory.bad_year", result.Error!.Code);
@@ -101,8 +95,7 @@ public sealed class EditMemoryTests
 
         Assert.Equal(photos[0], (await db.Memories.SingleAsync(m => m.Id == memoryId)).CoverImageId);
 
-        await new EditMemoryHandler(new UnitOfWork(db))
-            .HandleAsync(author.Id, false, memoryId, 1987, null, null, "أول لمّة", "في بيت الجد", photos, photos[1], default);
+        await new MemoriesService(new UnitOfWork(db), new TestClock()).EditAsync(author.Id, false, memoryId, 1987, null, null, "أول لمّة", "في بيت الجد", photos, photos[1], default);
 
         Assert.Equal(photos[1], (await db.Memories.SingleAsync(m => m.Id == memoryId)).CoverImageId);
     }
@@ -115,10 +108,8 @@ public sealed class EditMemoryTests
             .OrderBy(i => i.Position).Select(i => i.ImageId).ToListAsync();
 
         // The second photo is the cover, then it is removed.
-        await new EditMemoryHandler(new UnitOfWork(db))
-            .HandleAsync(author.Id, false, memoryId, 1987, null, null, "أول لمّة", "في بيت الجد", photos, photos[1], default);
-        await new EditMemoryHandler(new UnitOfWork(db))
-            .HandleAsync(author.Id, false, memoryId, 1987, null, null, "أول لمّة", "في بيت الجد", [photos[0]], null, default);
+        await new MemoriesService(new UnitOfWork(db), new TestClock()).EditAsync(author.Id, false, memoryId, 1987, null, null, "أول لمّة", "في بيت الجد", photos, photos[1], default);
+        await new MemoriesService(new UnitOfWork(db), new TestClock()).EditAsync(author.Id, false, memoryId, 1987, null, null, "أول لمّة", "في بيت الجد", [photos[0]], null, default);
 
         Assert.Equal(photos[0], (await db.Memories.SingleAsync(m => m.Id == memoryId)).CoverImageId);
     }

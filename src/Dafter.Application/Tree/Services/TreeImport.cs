@@ -10,12 +10,12 @@ namespace Dafter.Application.Tree;
 /// Loads a whole family at once. Every person is matched to an existing one by <c>id</c>, or by the
 /// same name under the same parent, so running the same file twice corrects instead of duplicating.
 /// </summary>
-public sealed class TreeImportHandler(IUnitOfWork unitOfWork) : ITreeImportHandler
+public static class TreeImport
 {
     public const int MaxPeople = 500;
     private const int MaxDepth = 64;
 
-    public async Task<TreeImportOutcome> HandleAsync(TreeImportRequest request, CancellationToken ct)
+    public static async Task<TreeImportOutcome> RunAsync(IUnitOfWork unitOfWork, TreeImportRequest request, CancellationToken ct)
     {
         var lines = request.People ?? [];
         var problems = new List<TreeImportProblem>();

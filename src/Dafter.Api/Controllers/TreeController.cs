@@ -1,31 +1,31 @@
 using System.Text.Json;
-using Dafter.Application.Tree;
 using Dafter.Domain.Tree;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
+using Dafter.Application.Tree;
 using Dafter.Application.Tree.Interfaces;
 
 namespace Dafter.Api.Controllers;
 
 [Route("api/tree")]
 [Authorize]
-public sealed class TreeController(ITreeReader reader, ITreeWriteHandler write, ITreeImportHandler import) : ApiControllerBase
+public sealed class TreeController(ITreeService tree) : ApiControllerBase
 {
     [HttpGet]
-    public async Task<IActionResult> All(CancellationToken ct) => Ok(await reader.AllAsync(ct));
+    public async Task<IActionResult> All(CancellationToken ct) => Ok(await tree.AllAsync(ct));
 
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> Person(Guid id, CancellationToken ct)
     {
-        var person = await reader.PersonAsync(id, ct);
+        var person = await tree.PersonAsync(id, ct);
         return person is null ? NotFound() : Ok(person);
     }
 
     [HttpPost]
     [Authorize(Policy = "Admin")]
     public async Task<IActionResult> Add([FromBody] PersonRequest request, CancellationToken ct) =>
-        CreatedFrom(await write.AddAsync(request.FullName, request.ParentPersonId, request.MemberId, request.BirthYear, request.Relation, request.City, request.SpouseName, request.Gender, ct), "/api/tree");
+        CreatedFrom(await tree.AddAsync(request.FullName, request.ParentPersonId, request.MemberId, request.BirthYear, request.Relation, request.City, request.SpouseName, request.Gender, ct), "/api/tree");
 
     /// <summary>
     /// A save carries only the fields it means to change: the body is read as it arrived, so a
@@ -34,7 +34,7 @@ public sealed class TreeController(ITreeReader reader, ITreeWriteHandler write, 
     [HttpPut("{id:guid}")]
     [Authorize(Policy = "Admin")]
     public async Task<IActionResult> Update(Guid id, [FromBody] Dictionary<string, JsonElement> body, CancellationToken ct) =>
-        FromResult(await write.UpdateAsync(id, EditFrom(body), ct));
+        FromResult(await tree.UpdateAsync(id, EditFrom(body), ct));
 
     private static PersonEdit EditFrom(Dictionary<string, JsonElement> body)
     {
@@ -65,23 +65,23 @@ public sealed class TreeController(ITreeReader reader, ITreeWriteHandler write, 
 
     [HttpPost("suggestions")]
     public async Task<IActionResult> Suggest([FromBody] PersonRequest request, CancellationToken ct) =>
-        CreatedFrom(await write.SuggestAsync(MemberId, request.ParentPersonId, request, ct), "/api/tree/suggestions");
+        CreatedFrom(await tree.SuggestAsync(MemberId, request.ParentPersonId, request, ct), "/api/tree/suggestions");
 
     [HttpGet("suggestions")]
     [Authorize(Policy = "Admin")]
-    public async Task<IActionResult> Pending(CancellationToken ct) => Ok(await write.PendingAsync(ct));
+    public async Task<IActionResult> Pending(CancellationToken ct) => Ok(await tree.PendingAsync(ct));
 
     [HttpPost("suggestions/{id:guid}/review")]
     [Authorize(Policy = "Admin")]
     public async Task<IActionResult> Review(Guid id, [FromQuery] bool accept, CancellationToken ct) =>
-        FromResult(await write.ReviewAsync(MemberId, id, accept, ct));
+        FromResult(await tree.ReviewAsync(MemberId, id, accept, ct));
 
     /// <summary>Loads a dictated family in one go. Dry run by default in the site; the body decides.</summary>
     [HttpPost("import")]
     [Authorize(Policy = "Admin")]
     public async Task<IActionResult> Import([FromBody] TreeImportRequest request, CancellationToken ct)
     {
-        var outcome = await import.HandleAsync(request, ct);
+        var outcome = await tree.ImportAsync(request, ct);
         if (outcome.Result is { } result) return Ok(result);
 
         return Problem(

@@ -1,6 +1,4 @@
 using System.Security.Claims;
-using Dafter.Application.Admin;
-using Dafter.Application.Auth;
 using Dafter.Application.Common;
 using Dafter.Domain.Members;
 using Microsoft.AspNetCore.Authorization;
@@ -16,22 +14,21 @@ namespace Dafter.Api.Controllers;
 [ApiController]
 [Route("api/admin")]
 [Authorize(Policy = "Admin")]
-public sealed class AdminController(IAdminMembersReader reader, IActivateMemberHandler activate,
-    IRemoveMemberHandler remove, IDeactivateMemberHandler deactivate) : ControllerBase
+public sealed class AdminController(IAdminService admin) : ControllerBase
 {
     /// <summary>Everyone waiting at the door, verified or not: the dashboard shows which is which.</summary>
     [HttpGet("members/pending")]
-    public async Task<IActionResult> Pending(CancellationToken ct) => Ok(await reader.PendingAsync(ct));
+    public async Task<IActionResult> Pending(CancellationToken ct) => Ok(await admin.PendingAsync(ct));
 
     /// <summary>Everyone who is in, with the day they were let in.</summary>
     [HttpGet("members")]
-    public async Task<IActionResult> Active(CancellationToken ct) => Ok(await reader.ActiveAsync(ct));
+    public async Task<IActionResult> Active(CancellationToken ct) => Ok(await admin.ActiveAsync(ct));
 
     /// <summary>Deletes a request that wrote nothing, stops one that did, and says which happened.</summary>
     [HttpPost("members/{id:guid}/reject")]
     public async Task<IActionResult> Reject(Guid id, CancellationToken ct)
     {
-        var result = await remove.HandleAsync(id, ct);
+        var result = await admin.RemoveAsync(id, ct);
         return result.Match<IActionResult>(
             value => Ok(value),
             error => Problem(statusCode: StatusCodes.Status400BadRequest, title: error.Code, detail: error.Message));
@@ -40,7 +37,7 @@ public sealed class AdminController(IAdminMembersReader reader, IActivateMemberH
     [HttpPost("members/{id:guid}/deactivate")]
     public async Task<IActionResult> Deactivate(Guid id, CancellationToken ct)
     {
-        var result = await deactivate.HandleAsync(id, ct);
+        var result = await admin.DeactivateAsync(id, ct);
         return result.Match<IActionResult>(
             value => Ok(value),
             error => Problem(statusCode: StatusCodes.Status400BadRequest, title: error.Code, detail: error.Message));
@@ -50,7 +47,7 @@ public sealed class AdminController(IAdminMembersReader reader, IActivateMemberH
     public async Task<IActionResult> Activate(Guid id, CancellationToken ct)
     {
         if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var actorId)) return Unauthorized();
-        var result = await activate.HandleAsync(id, actorId, ct);
+        var result = await admin.ActivateAsync(id, actorId, ct);
         return result.Match<IActionResult>(
             value => Ok(value),
             error => Problem(statusCode: StatusCodes.Status400BadRequest, title: error.Code, detail: error.Message));

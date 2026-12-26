@@ -29,6 +29,18 @@ public sealed class GoogleSignInTests
         public Task RemoveAsync(string key, CancellationToken cancellationToken = default) => Task.CompletedTask;
     }
 
+    private sealed class StubOtp : IOtpService
+    {
+        public (string Code, string Hash) Generate() => ("123456", "hash:123456");
+        public string Hash(string code) => $"hash:{code}";
+        public bool Matches(string code, string hash) => hash == $"hash:{code}";
+    }
+
+    private sealed class StubEmail : IEmailSender
+    {
+        public Task SendAsync(string to, string subject, string body, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    }
+
     private sealed class StubHasher : IPasswordHasher
     {
         public string Hash(string password) => $"hashed:{password}";
@@ -43,8 +55,8 @@ public sealed class GoogleSignInTests
         return (new AppDbContext(options), new TestClock());
     }
 
-    private static GoogleSignInHandler Handler(AppDbContext db, TestClock clock) =>
-        new(new UnitOfWork(db), new StubTokens(), clock, new StubCache());
+    private static AuthService Handler(AppDbContext db, TestClock clock) =>
+        new(new UnitOfWork(db), new StubHasher(), new StubTokens(), new StubOtp(), new StubEmail(), clock, new StubCache());
 
     [Fact]
     public async Task A_new_google_account_is_created_but_waits_for_the_admin()
@@ -52,7 +64,7 @@ public sealed class GoogleSignInTests
         var (db, clock) = NewContext();
 
         var result = await Handler(db, clock)
-            .HandleAsync(new GoogleSignInRequest("Salma@Family.test", "سلمى عبد الحفيظ", true), default);
+            .GoogleSignInAsync(new GoogleSignInRequest("Salma@Family.test", "سلمى عبد الحفيظ", true), default);
 
         Assert.True(result.IsSuccess);
         Assert.True(result.Value!.Created);
@@ -76,7 +88,7 @@ public sealed class GoogleSignInTests
         await db.SaveChangesAsync();
 
         var result = await Handler(db, clock)
-            .HandleAsync(new GoogleSignInRequest("amr@family.test", "أمين", true), default);
+            .GoogleSignInAsync(new GoogleSignInRequest("amr@family.test", "أمين", true), default);
 
         Assert.True(result.IsSuccess);
         Assert.False(result.Value!.Created);
@@ -99,7 +111,7 @@ public sealed class GoogleSignInTests
         Assert.False(pending.IsEmailVerified);
 
         var result = await Handler(db, clock)
-            .HandleAsync(new GoogleSignInRequest("mona@family.test", "منة", true), default);
+            .GoogleSignInAsync(new GoogleSignInRequest("mona@family.test", "منة", true), default);
 
         Assert.True(result.IsSuccess);
         Assert.Null(result.Value!.Session);
@@ -116,7 +128,7 @@ public sealed class GoogleSignInTests
         var (db, clock) = NewContext();
 
         var result = await Handler(db, clock)
-            .HandleAsync(new GoogleSignInRequest("someone@family.test", "حد", false), default);
+            .GoogleSignInAsync(new GoogleSignInRequest("someone@family.test", "حد", false), default);
 
         Assert.False(result.IsSuccess);
         Assert.Equal("auth.google_email_unverified", result.Error!.Code);
@@ -132,8 +144,8 @@ public sealed class GoogleSignInTests
         db.Members.Add(member);
         await db.SaveChangesAsync();
 
-        var login = new LoginHandler(new UnitOfWork(db), new StubHasher(), new StubTokens(), clock, new StubCache());
-        var result = await login.HandleAsync(new LoginRequest("salma@family.test", "anything"), default);
+        var login = new AuthService(new UnitOfWork(db), new StubHasher(), new StubTokens(), new StubOtp(), new StubEmail(), clock, new StubCache());
+        var result = await login.LoginAsync(new LoginRequest("salma@family.test", "anything"), default);
 
         Assert.False(result.IsSuccess);
         Assert.Equal("auth.use_google", result.Error!.Code);

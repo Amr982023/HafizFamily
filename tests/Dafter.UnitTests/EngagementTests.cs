@@ -33,8 +33,8 @@ public sealed class EngagementTests
     public async Task Comments_come_back_in_the_order_they_were_written()
     {
         var (db, clock, amr, salma) = NewContext();
-        var post = await new CreatePostHandler(new UnitOfWork(db), clock).HandleAsync(amr.Id, new CreatePostRequest("الغدا", null), default);
-        var handler = new EngagementHandler(new UnitOfWork(db), clock);
+        var post = await new FeedService(new UnitOfWork(db), clock).CreatePostAsync(amr.Id, new CreatePostRequest("الغدا", null), default);
+        var handler = new EngagementService(new UnitOfWork(db), clock);
 
         await handler.AddCommentAsync(EngagementTarget.Post, post.Value, salma.Id, "أول تعليق", default);
         clock.UtcNow = clock.UtcNow.AddMinutes(3);
@@ -51,8 +51,8 @@ public sealed class EngagementTests
     public async Task A_like_toggles_and_says_who_liked()
     {
         var (db, clock, amr, salma) = NewContext();
-        var dish = await new AddDishHandler(new UnitOfWork(db), clock).HandleAsync(amr.Id, "كشري", Guid.NewGuid(), null, default);
-        var handler = new EngagementHandler(new UnitOfWork(db), clock);
+        var dish = await new KitchenService(new UnitOfWork(db), clock).AddDishAsync(amr.Id, "كشري", Guid.NewGuid(), null, default);
+        var handler = new EngagementService(new UnitOfWork(db), clock);
 
         Assert.True((await handler.ToggleReactionAsync(EngagementTarget.Dish, dish.Value, salma.Id, "like", default)).Value);
         var reactors = await handler.ReactorsAsync(EngagementTarget.Dish, dish.Value, default);
@@ -67,12 +67,12 @@ public sealed class EngagementTests
     public async Task Memories_and_dishes_carry_their_own_like_and_comment_counts()
     {
         var (db, clock, amr, salma) = NewContext();
-        var memory = await new CreateMemoryHandler(new UnitOfWork(db), clock).HandleAsync(amr.Id, 1998, null, null, "أول صورة", "كلام", new List<Guid> { Guid.NewGuid() }, default);
-        var handler = new EngagementHandler(new UnitOfWork(db), clock);
+        var memory = await new MemoriesService(new UnitOfWork(db), clock).CreateAsync(amr.Id, 1998, null, null, "أول صورة", "كلام", new List<Guid> { Guid.NewGuid() }, default);
+        var handler = new EngagementService(new UnitOfWork(db), clock);
         await handler.AddCommentAsync(EngagementTarget.Memory, memory.Value, salma.Id, "الله", default);
         await handler.ToggleReactionAsync(EngagementTarget.Memory, memory.Value, salma.Id, "like", default);
 
-        var list = await new MemoryReader(new UnitOfWork(db)).ListAsync(salma.Id, 1998, null, null, default);
+        var list = await new MemoriesService(new UnitOfWork(db), clock).ListAsync(salma.Id, 1998, null, null, default);
         Assert.Single(list);
         Assert.Equal(1, list[0].Likes);
         Assert.Equal(1, list[0].Comments);
@@ -83,10 +83,10 @@ public sealed class EngagementTests
     public async Task The_feed_filters_by_member_and_by_date_on_the_query()
     {
         var (db, clock, amr, salma) = NewContext();
-        var feed = new FeedReader(new UnitOfWork(db));
-        await new CreatePostHandler(new UnitOfWork(db), clock).HandleAsync(amr.Id, new CreatePostRequest("من عمرو", null), default);
+        var feed = new FeedService(new UnitOfWork(db), clock);
+        await new FeedService(new UnitOfWork(db), clock).CreatePostAsync(amr.Id, new CreatePostRequest("من عمرو", null), default);
         clock.UtcNow = new DateTimeOffset(2026, 11, 3, 9, 0, 0, TimeSpan.Zero);
-        await new CreatePostHandler(new UnitOfWork(db), clock).HandleAsync(salma.Id, new CreatePostRequest("من سلمى", null), default);
+        await new FeedService(new UnitOfWork(db), clock).CreatePostAsync(salma.Id, new CreatePostRequest("من سلمى", null), default);
 
         Assert.Equal(2, (await feed.ListAsync(amr.Id, 20, null, SectionFilter.None, default)).Count);
 
@@ -103,10 +103,10 @@ public sealed class EngagementTests
     public async Task The_kitchen_filters_by_day_and_by_member_across_weeks()
     {
         var (db, clock, amr, salma) = NewContext();
-        var kitchen = new KitchenReader(new UnitOfWork(db));
-        await new AddDishHandler(new UnitOfWork(db), clock).HandleAsync(amr.Id, "ملوخية", Guid.NewGuid(), null, default);
+        var kitchen = new KitchenService(new UnitOfWork(db), clock);
+        await new KitchenService(new UnitOfWork(db), clock).AddDishAsync(amr.Id, "ملوخية", Guid.NewGuid(), null, default);
         clock.UtcNow = clock.UtcNow.AddDays(-20);
-        await new AddDishHandler(new UnitOfWork(db), clock).HandleAsync(salma.Id, "بامية", Guid.NewGuid(), null, default);
+        await new KitchenService(new UnitOfWork(db), clock).AddDishAsync(salma.Id, "بامية", Guid.NewGuid(), null, default);
 
         var mine = await kitchen.ListAsync(amr.Id, null, new SectionFilter(null, null, null, salma.Id), default);
         Assert.Single(mine);
@@ -126,7 +126,7 @@ public sealed class EngagementTests
         salma.SetNumbersOptIn(true);
         await db.SaveChangesAsync();
 
-        var reader = new Dafter.Application.Directory.DirectoryReader(new UnitOfWork(db));
+        var reader = new Dafter.Application.Directory.DirectoryService(new UnitOfWork(db), new TestClock());
         Assert.Equal(2, (await reader.NumbersAsync(true, null, default)).Count);
         var one = await reader.NumbersAsync(true, salma.Id, default);
         Assert.Single(one);

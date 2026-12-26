@@ -37,7 +37,7 @@ public sealed class TreeEditTests
         var (db, id) = await SeedAsync();
         var photo = Guid.NewGuid();
 
-        var result = await new TreeWriteHandler(new UnitOfWork(db), new TestClock()).UpdateAsync(id, OnlyPhoto(photo), default);
+        var result = await new TreeService(new UnitOfWork(db), new TestClock()).UpdateAsync(id, OnlyPhoto(photo), default);
         Assert.True(result.IsSuccess);
 
         var after = await db.People.SingleAsync(p => p.Id == id);
@@ -54,7 +54,7 @@ public sealed class TreeEditTests
     {
         var (db, id) = await SeedAsync();
         var photo = Guid.NewGuid();
-        var write = new TreeWriteHandler(new UnitOfWork(db), new TestClock());
+        var write = new TreeService(new UnitOfWork(db), new TestClock());
         await write.UpdateAsync(id, OnlyPhoto(photo), default);
 
         await write.UpdateAsync(id, OnlyGender(PersonGender.Male), default);
@@ -70,7 +70,7 @@ public sealed class TreeEditTests
     {
         var (db, id) = await SeedAsync();
         var photo = Guid.NewGuid();
-        var write = new TreeWriteHandler(new UnitOfWork(db), new TestClock());
+        var write = new TreeService(new UnitOfWork(db), new TestClock());
         await write.UpdateAsync(id, OnlyPhoto(photo), default);
 
         await write.UpdateAsync(id, OnlySpouse("سيد عبد الله بك"), default);
@@ -85,7 +85,7 @@ public sealed class TreeEditTests
     public async Task A_field_sent_as_null_is_cleared()
     {
         var (db, id) = await SeedAsync();
-        var write = new TreeWriteHandler(new UnitOfWork(db), new TestClock());
+        var write = new TreeService(new UnitOfWork(db), new TestClock());
 
         await write.UpdateAsync(id, OnlyPhoto(null), default);
 

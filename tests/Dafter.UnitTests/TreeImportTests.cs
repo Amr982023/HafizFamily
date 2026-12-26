@@ -15,9 +15,9 @@ public sealed class TreeImportTests
     public async Task A_dictated_family_lands_in_its_generations()
     {
         var db = NewDb();
-        var handler = new TreeImportHandler(new UnitOfWork(db));
+        var handler = new TreeService(new UnitOfWork(db), new TestClock());
 
-        var outcome = await handler.HandleAsync(new TreeImportRequest(
+        var outcome = await handler.ImportAsync(new TreeImportRequest(
         [
             new TreeImportPerson(Key: "karim", FullName: "كريم محمود", ParentKey: "mahmoud", Relation: "حفيد", BirthYear: 1994),
             new TreeImportPerson(Key: "grandfather", FullName: "الحاج عبد الحفيظ", Relation: "الجد", Gender: "male", SpouseName: "ست زينب", BirthYear: 1928, DeathYear: 2017),
@@ -48,7 +48,7 @@ public sealed class TreeImportTests
     public async Task Running_the_same_file_again_corrects_instead_of_duplicating()
     {
         var db = NewDb();
-        var handler = new TreeImportHandler(new UnitOfWork(db));
+        var handler = new TreeService(new UnitOfWork(db), new TestClock());
 
         var file = new TreeImportRequest(
         [
@@ -56,8 +56,8 @@ public sealed class TreeImportTests
             new TreeImportPerson(Key: "mahmoud", FullName: "محمود عبد الحفيظ", ParentKey: "grandfather", BirthYear: 1952),
         ]);
 
-        await handler.HandleAsync(file, default);
-        var second = await handler.HandleAsync(file, default);
+        await handler.ImportAsync(file, default);
+        var second = await handler.ImportAsync(file, default);
 
         Assert.Equal(0, second.Result!.Created);
         Assert.Equal(0, second.Result.Updated);
@@ -66,7 +66,7 @@ public sealed class TreeImportTests
 
         // A correction lands on the person already there.
         var grandfatherId = (await db.People.SingleAsync(p => p.FullName == "الحاج عبد الحفيظ")).Id;
-        var corrected = await handler.HandleAsync(new TreeImportRequest(
+        var corrected = await handler.ImportAsync(new TreeImportRequest(
         [
             new TreeImportPerson(FullName: "محمود عبد الحفيظ", ParentId: grandfatherId, BirthYear: 1951, City: "الجيزة"),
         ]), default);
@@ -80,7 +80,7 @@ public sealed class TreeImportTests
     public async Task A_parent_key_that_is_not_in_the_file_stops_the_whole_import()
     {
         var db = NewDb();
-        var outcome = await new TreeImportHandler(new UnitOfWork(db)).HandleAsync(new TreeImportRequest(
+        var outcome = await new TreeService(new UnitOfWork(db), new TestClock()).ImportAsync(new TreeImportRequest(
         [
             new TreeImportPerson(Key: "karim", FullName: "كريم", ParentKey: "nobody"),
             new TreeImportPerson(Key: "huda", FullName: "هدى"),
@@ -95,7 +95,7 @@ public sealed class TreeImportTests
     public async Task A_loop_in_the_relations_is_refused()
     {
         var db = NewDb();
-        var outcome = await new TreeImportHandler(new UnitOfWork(db)).HandleAsync(new TreeImportRequest(
+        var outcome = await new TreeService(new UnitOfWork(db), new TestClock()).ImportAsync(new TreeImportRequest(
         [
             new TreeImportPerson(Key: "a", FullName: "أ", ParentKey: "b"),
             new TreeImportPerson(Key: "b", FullName: "ب", ParentKey: "a"),
@@ -110,7 +110,7 @@ public sealed class TreeImportTests
     public async Task A_dry_run_reports_the_work_without_writing_it()
     {
         var db = NewDb();
-        var outcome = await new TreeImportHandler(new UnitOfWork(db)).HandleAsync(new TreeImportRequest(
+        var outcome = await new TreeService(new UnitOfWork(db), new TestClock()).ImportAsync(new TreeImportRequest(
             [new TreeImportPerson(Key: "grandfather", FullName: "الحاج عبد الحفيظ")], DryRun: true), default);
 
         Assert.True(outcome.Result!.DryRun);
@@ -122,10 +122,10 @@ public sealed class TreeImportTests
     public async Task A_short_file_leaves_what_it_does_not_mention_alone()
     {
         var db = NewDb();
-        var handler = new TreeImportHandler(new UnitOfWork(db));
+        var handler = new TreeService(new UnitOfWork(db), new TestClock());
         var photo = Guid.NewGuid();
 
-        await handler.HandleAsync(new TreeImportRequest(
+        await handler.ImportAsync(new TreeImportRequest(
         [
             new TreeImportPerson(Key: "grandfather", FullName: "الحاج عبد الحفيظ"),
             new TreeImportPerson(Key: "mahmoud", FullName: "محمود عبد الحفيظ", ParentKey: "grandfather", PhotoImageId: photo, City: "الجيزة", SpouseName: "نوال"),
@@ -139,7 +139,7 @@ public sealed class TreeImportTests
         Assert.NotNull(beforeParent);
 
         // The same man, named again with nothing else: he keeps his place and his photo.
-        var outcome = await handler.HandleAsync(new TreeImportRequest(
+        var outcome = await handler.ImportAsync(new TreeImportRequest(
             [new TreeImportPerson(FullName: "محمود عبد الحفيظ", Relation: "الابن الكبير")]), default);
 
         var after = await db.People.SingleAsync(p => p.FullName == "محمود عبد الحفيظ");
@@ -155,16 +155,16 @@ public sealed class TreeImportTests
     public async Task Gender_is_read_from_the_word_and_an_unknown_one_is_refused()
     {
         var db = NewDb();
-        var handler = new TreeImportHandler(new UnitOfWork(db));
+        var handler = new TreeService(new UnitOfWork(db), new TestClock());
 
-        var bad = await handler.HandleAsync(new TreeImportRequest(
+        var bad = await handler.ImportAsync(new TreeImportRequest(
             [new TreeImportPerson(FullName: "سعاد", Gender: "femaleish")]), default);
         Assert.Null(bad.Result);
         Assert.Contains(bad.Problems, p => p.Code == "gender_invalid" && p.Path == "people[0].gender");
         Assert.Empty(await db.People.ToListAsync());
 
         // The dictation may come in Arabic; both spellings land on the same two values.
-        var ok = await handler.HandleAsync(new TreeImportRequest(
+        var ok = await handler.ImportAsync(new TreeImportRequest(
         [
             new TreeImportPerson(FullName: "سعاد", Gender: "أنثى"),
             new TreeImportPerson(FullName: "محمود", Gender: "male"),

@@ -13,16 +13,7 @@ namespace Dafter.Api.Controllers;
 
 [ApiController]
 [Route("api/auth")]
-public sealed class AuthController(
-    IRegisterHandler register,
-    IVerifyEmailHandler verifyEmail,
-    ILoginHandler login,
-    IRefreshHandler refresh,
-    IForgotPasswordHandler forgot,
-    IResetPasswordHandler reset,
-    IMemberProfileReader profiles,
-    IGoogleSignInHandler googleSignIn,
-    IOptions<GoogleOptions> google) : ControllerBase
+public sealed class AuthController(IAuthService auth, IOptions<GoogleOptions> google) : ControllerBase
 {
     private string? Ip => HttpContext.Connection.RemoteIpAddress?.ToString();
 
@@ -30,7 +21,7 @@ public sealed class AuthController(
     [EnableRateLimiting("otp")]
     public async Task<IActionResult> Register(RegisterRequest request, CancellationToken ct)
     {
-        var result = await register.HandleAsync(request, Ip, ct);
+        var result = await auth.RegisterAsync(request, Ip, ct);
         return result.Match<IActionResult>(
             value => Accepted(result.Value),
             error => Problem(statusCode: StatusCodes.Status400BadRequest, title: error.Code, detail: error.Message));
@@ -40,7 +31,7 @@ public sealed class AuthController(
     [EnableRateLimiting("otp")]
     public async Task<IActionResult> VerifyEmail(VerifyEmailRequest request, CancellationToken ct)
     {
-        var result = await verifyEmail.HandleAsync(request, ct);
+        var result = await auth.VerifyEmailAsync(request, ct);
         return result.Match<IActionResult>(Ok, error => Problem(statusCode: StatusCodes.Status400BadRequest, title: error.Code, detail: error.Message));
     }
 
@@ -48,7 +39,7 @@ public sealed class AuthController(
     [EnableRateLimiting("auth")]
     public async Task<IActionResult> Login(LoginRequest request, CancellationToken ct)
     {
-        var result = await login.HandleAsync(request, ct);
+        var result = await auth.LoginAsync(request, ct);
         return result.Match<IActionResult>(Ok, error => Problem(statusCode: StatusCodes.Status401Unauthorized, title: error.Code, detail: error.Message));
     }
 
@@ -56,7 +47,7 @@ public sealed class AuthController(
     [EnableRateLimiting("auth")]
     public async Task<IActionResult> Refresh([FromBody] RefreshRequest request, CancellationToken ct)
     {
-        var result = await refresh.HandleAsync(request.RefreshToken, ct);
+        var result = await auth.RefreshAsync(request.RefreshToken, ct);
         return result.Match<IActionResult>(Ok, error => Problem(statusCode: StatusCodes.Status401Unauthorized, title: error.Code, detail: error.Message));
     }
 
@@ -64,7 +55,7 @@ public sealed class AuthController(
     [EnableRateLimiting("otp")]
     public async Task<IActionResult> ForgotPassword(ForgotPasswordRequest request, CancellationToken ct)
     {
-        var result = await forgot.HandleAsync(request, Ip, ct);
+        var result = await auth.ForgotPasswordAsync(request, Ip, ct);
         return Accepted(new
         {
             otpBindingId = result.Value,
@@ -76,7 +67,7 @@ public sealed class AuthController(
     [EnableRateLimiting("otp")]
     public async Task<IActionResult> ResetPassword(ResetPasswordRequest request, CancellationToken ct)
     {
-        var result = await reset.HandleAsync(request, ct);
+        var result = await auth.ResetPasswordAsync(request, ct);
         return result.Match<IActionResult>(
             _ => NoContent(),
             error => Problem(statusCode: StatusCodes.Status400BadRequest, title: error.Code, detail: error.Message));
@@ -102,7 +93,7 @@ public sealed class AuthController(
                 detail: "Google did not share an address, so there is no account to match.");
 
         var verified = bool.TryParse(User.FindFirstValue("email_verified"), out var confirmed) && confirmed;
-        var result = await googleSignIn.HandleAsync(
+        var result = await auth.GoogleSignInAsync(
             new GoogleSignInRequest(email, User.FindFirstValue("name"), verified), ct);
 
         if (!result.IsSuccess)
@@ -122,7 +113,7 @@ public sealed class AuthController(
     public async Task<IActionResult> Me(CancellationToken ct)
     {
         if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id)) return Unauthorized();
-        var profile = await profiles.GetAsync(id, ct);
+        var profile = await auth.ProfileAsync(id, ct);
         return profile is null ? NotFound() : Ok(profile);
     }
 }
