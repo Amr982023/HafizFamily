@@ -27,7 +27,7 @@ public sealed class BirthdayTests
     {
         var (db, clock, member) = await SeedAsync();
 
-        var result = await new SetBirthdayHandler(db, clock)
+        var result = await new SetBirthdayHandler(new UnitOfWork(db), clock)
             .HandleAsync(member.Id, new DateOnly(1998, 6, 29), default);
 
         Assert.True(result.IsSuccess);
@@ -39,7 +39,7 @@ public sealed class BirthdayTests
     public async Task A_second_save_replaces_the_date_instead_of_adding_one()
     {
         var (db, clock, member) = await SeedAsync();
-        var handler = new SetBirthdayHandler(db, clock);
+        var handler = new SetBirthdayHandler(new UnitOfWork(db), clock);
 
         await handler.HandleAsync(member.Id, new DateOnly(1998, 6, 29), default);
         await handler.HandleAsync(member.Id, new DateOnly(1998, 7, 2), default);
@@ -54,7 +54,7 @@ public sealed class BirthdayTests
         var (db, clock, member) = await SeedAsync();
         var tomorrow = DateOnly.FromDateTime(clock.UtcNow.UtcDateTime).AddDays(1);
 
-        var result = await new SetBirthdayHandler(db, clock).HandleAsync(member.Id, tomorrow, default);
+        var result = await new SetBirthdayHandler(new UnitOfWork(db), clock).HandleAsync(member.Id, tomorrow, default);
 
         Assert.False(result.IsSuccess);
         Assert.Equal("birthday.bad_date", result.Error!.Code);
@@ -66,7 +66,7 @@ public sealed class BirthdayTests
     {
         var (db, clock, member) = await SeedAsync();
 
-        var result = await new SetBirthdayHandler(db, clock)
+        var result = await new SetBirthdayHandler(new UnitOfWork(db), clock)
             .HandleAsync(member.Id, new DateOnly(1800, 1, 1), default);
 
         Assert.False(result.IsSuccess);
@@ -78,7 +78,7 @@ public sealed class BirthdayTests
     {
         var (db, clock, _) = await SeedAsync();
 
-        var result = await new SetBirthdayHandler(db, clock)
+        var result = await new SetBirthdayHandler(new UnitOfWork(db), clock)
             .HandleAsync(Guid.NewGuid(), new DateOnly(1998, 6, 29), default);
 
         Assert.False(result.IsSuccess);
@@ -89,7 +89,7 @@ public sealed class BirthdayTests
     public async Task A_profile_save_that_does_not_carry_the_birthday_keeps_it()
     {
         var (db, clock, member) = await SeedAsync();
-        await new SetBirthdayHandler(db, clock).HandleAsync(member.Id, new DateOnly(1998, 6, 29), default);
+        await new SetBirthdayHandler(new UnitOfWork(db), clock).HandleAsync(member.Id, new DateOnly(1998, 6, 29), default);
         var stored = await db.Members.SingleAsync(m => m.Id == member.Id);
         stored.Apply(new ProfileEdit(false, null, false, null, false, null, false, null));
         stored.SetPhone("01000000001");
