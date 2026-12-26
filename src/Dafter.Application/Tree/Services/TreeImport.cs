@@ -1,6 +1,6 @@
 using Dafter.Application.Common;
+using Dafter.Domain.Common;
 using Dafter.Domain.Tree;
-using Microsoft.EntityFrameworkCore;
 
 using Dafter.Application.Tree.Interfaces;
 
@@ -10,7 +10,7 @@ namespace Dafter.Application.Tree;
 /// Loads a whole family at once. Every person is matched to an existing one by <c>id</c>, or by the
 /// same name under the same parent, so running the same file twice corrects instead of duplicating.
 /// </summary>
-public sealed class TreeImportHandler(IAppDbContext db) : ITreeImportHandler
+public sealed class TreeImportHandler(IUnitOfWork unitOfWork) : ITreeImportHandler
 {
     public const int MaxPeople = 500;
     private const int MaxDepth = 64;
@@ -25,7 +25,7 @@ public sealed class TreeImportHandler(IAppDbContext db) : ITreeImportHandler
         if (lines.Count > MaxPeople)
             return TreeImportOutcome.Invalid([new("people", "too_many", $"أكتر من {MaxPeople} اسم في مرة واحدة. قسّمهم على ملفين.")]);
 
-        var people = await db.People.ToListAsync(ct);
+        var people = (await unitOfWork.Tree.AllTrackedAsync(ct)).ToList();
         var byId = people.ToDictionary(p => p.Id);
 
         // Keys are how a child names its parent inside one file; they have to be unique and present.
@@ -46,7 +46,7 @@ public sealed class TreeImportHandler(IAppDbContext db) : ITreeImportHandler
         var memberIds = lines.Where(l => l.MemberId is not null).Select(l => l.MemberId!.Value).Distinct().ToList();
         var knownMembers = memberIds.Count == 0
             ? new List<Guid>()
-            : await db.Members.Where(m => memberIds.Contains(m.Id)).Select(m => m.Id).ToListAsync(ct);
+            : await unitOfWork.Tree.ExistingMemberIdsAsync(memberIds, ct);
 
         for (var i = 0; i < lines.Count; i++)
         {
@@ -150,7 +150,7 @@ public sealed class TreeImportHandler(IAppDbContext db) : ITreeImportHandler
                     Trimmed(line.Relation), Trimmed(line.SpouseName), ParseGender(line.Gender),
                     Trimmed(line.City), Trimmed(line.Note), line.PhotoImageId, line.MemberId);
 
-                db.People.Add(person);
+                await unitOfWork.Tree.AddPersonAsync(person, ct);
                 people.Add(person);
                 byId[person.Id] = person;
                 claimed.Add(person.Id);
@@ -186,7 +186,7 @@ public sealed class TreeImportHandler(IAppDbContext db) : ITreeImportHandler
             else unchanged++;
         }
 
-        if (!request.DryRun) await db.SaveChangesAsync(ct);
+        if (!request.DryRun) await unitOfWork.SaveChangesAsync(ct);
 
         return TreeImportOutcome.Ok(new TreeImportResult(request.DryRun, created, updated, unchanged, rows));
     }

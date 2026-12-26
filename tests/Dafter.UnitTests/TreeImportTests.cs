@@ -15,7 +15,7 @@ public sealed class TreeImportTests
     public async Task A_dictated_family_lands_in_its_generations()
     {
         var db = NewDb();
-        var handler = new TreeImportHandler(db);
+        var handler = new TreeImportHandler(new UnitOfWork(db));
 
         var outcome = await handler.HandleAsync(new TreeImportRequest(
         [
@@ -48,7 +48,7 @@ public sealed class TreeImportTests
     public async Task Running_the_same_file_again_corrects_instead_of_duplicating()
     {
         var db = NewDb();
-        var handler = new TreeImportHandler(db);
+        var handler = new TreeImportHandler(new UnitOfWork(db));
 
         var file = new TreeImportRequest(
         [
@@ -80,7 +80,7 @@ public sealed class TreeImportTests
     public async Task A_parent_key_that_is_not_in_the_file_stops_the_whole_import()
     {
         var db = NewDb();
-        var outcome = await new TreeImportHandler(db).HandleAsync(new TreeImportRequest(
+        var outcome = await new TreeImportHandler(new UnitOfWork(db)).HandleAsync(new TreeImportRequest(
         [
             new TreeImportPerson(Key: "karim", FullName: "كريم", ParentKey: "nobody"),
             new TreeImportPerson(Key: "huda", FullName: "هدى"),
@@ -95,7 +95,7 @@ public sealed class TreeImportTests
     public async Task A_loop_in_the_relations_is_refused()
     {
         var db = NewDb();
-        var outcome = await new TreeImportHandler(db).HandleAsync(new TreeImportRequest(
+        var outcome = await new TreeImportHandler(new UnitOfWork(db)).HandleAsync(new TreeImportRequest(
         [
             new TreeImportPerson(Key: "a", FullName: "أ", ParentKey: "b"),
             new TreeImportPerson(Key: "b", FullName: "ب", ParentKey: "a"),
@@ -110,7 +110,7 @@ public sealed class TreeImportTests
     public async Task A_dry_run_reports_the_work_without_writing_it()
     {
         var db = NewDb();
-        var outcome = await new TreeImportHandler(db).HandleAsync(new TreeImportRequest(
+        var outcome = await new TreeImportHandler(new UnitOfWork(db)).HandleAsync(new TreeImportRequest(
             [new TreeImportPerson(Key: "grandfather", FullName: "الحاج عبد الحفيظ")], DryRun: true), default);
 
         Assert.True(outcome.Result!.DryRun);
@@ -122,7 +122,7 @@ public sealed class TreeImportTests
     public async Task A_short_file_leaves_what_it_does_not_mention_alone()
     {
         var db = NewDb();
-        var handler = new TreeImportHandler(db);
+        var handler = new TreeImportHandler(new UnitOfWork(db));
         var photo = Guid.NewGuid();
 
         await handler.HandleAsync(new TreeImportRequest(
@@ -155,7 +155,7 @@ public sealed class TreeImportTests
     public async Task Gender_is_read_from_the_word_and_an_unknown_one_is_refused()
     {
         var db = NewDb();
-        var handler = new TreeImportHandler(db);
+        var handler = new TreeImportHandler(new UnitOfWork(db));
 
         var bad = await handler.HandleAsync(new TreeImportRequest(
             [new TreeImportPerson(FullName: "سعاد", Gender: "femaleish")]), default);

@@ -20,6 +20,12 @@ public interface IUnitOfWork
 
     Calendar.ICalendarRepository Calendar { get; }
 
+    Directory.IDirectoryRepository Directory { get; }
+
+    Tree.ITreeRepository Tree { get; }
+
+    Book.IBookRepository Book { get; }
+
     Kitchen.IKitchenRepository Kitchen { get; }
 
     Memories.IMemoryRepository Memories { get; }

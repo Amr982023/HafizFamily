@@ -138,16 +138,16 @@ public sealed class SectionHandlersTests
         await db.SaveChangesAsync();
 
         // Not opted in: absent for everyone but the admin, and null for the admin.
-        var hiddenForMember = await new DirectoryReader(db).NumbersAsync(false, null, default);
+        var hiddenForMember = await new DirectoryReader(new UnitOfWork(db)).NumbersAsync(false, null, default);
         Assert.DoesNotContain(hiddenForMember, r => r.MemberId == other.Id);
 
-        var hiddenForAdmin = await new DirectoryReader(db).NumbersAsync(true, null, default);
+        var hiddenForAdmin = await new DirectoryReader(new UnitOfWork(db)).NumbersAsync(true, null, default);
         Assert.Null(hiddenForAdmin.Single(r => r.MemberId == other.Id).Phone);
 
         other.SetNumbersOptIn(true);
         await db.SaveChangesAsync();
 
-        var shown = await new DirectoryReader(db).NumbersAsync(false, null, default);
+        var shown = await new DirectoryReader(new UnitOfWork(db)).NumbersAsync(false, null, default);
         Assert.Equal("01000000000", shown.Single(r => r.MemberId == other.Id).Phone);
     }
 
@@ -174,11 +174,11 @@ public sealed class SectionHandlersTests
     public async Task A_person_page_lists_the_children()
     {
         var (db, clock, _) = NewContext();
-        var write = new TreeWriteHandler(db, clock);
+        var write = new TreeWriteHandler(new UnitOfWork(db), clock);
         var root = (await write.AddAsync("الحاج عبد الحفيظ", null, null, 1928, "الجد", "القاهرة", null, null, default)).Value;
         await write.AddAsync("عم محمود", root, null, 1952, "ابن", "الجيزة", null, null, default);
 
-        var page = await new TreeReader(db).PersonAsync(root, default);
+        var page = await new TreeReader(new UnitOfWork(db)).PersonAsync(root, default);
         Assert.NotNull(page);
         Assert.Single(page!.Children);
         Assert.Equal("عم محمود", page.Children[0].FullName);

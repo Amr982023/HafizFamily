@@ -126,7 +126,7 @@ public sealed class EngagementTests
         salma.SetNumbersOptIn(true);
         await db.SaveChangesAsync();
 
-        var reader = new Dafter.Application.Directory.DirectoryReader(db);
+        var reader = new Dafter.Application.Directory.DirectoryReader(new UnitOfWork(db));
         Assert.Equal(2, (await reader.NumbersAsync(true, null, default)).Count);
         var one = await reader.NumbersAsync(true, salma.Id, default);
         Assert.Single(one);

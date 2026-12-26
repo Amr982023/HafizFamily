@@ -1,39 +1,35 @@
 using Dafter.Application.Abstractions;
 using Dafter.Application.Common;
-using Dafter.Domain.Directory;
-using Microsoft.EntityFrameworkCore;
-
 using Dafter.Application.Directory.Interfaces;
+using Dafter.Domain.Common;
+using Dafter.Domain.Directory;
 
 namespace Dafter.Application.Directory;
 
-public sealed class DirectoryReader(IAppDbContext db) : IDirectoryReader
+public sealed class DirectoryReader(IUnitOfWork unitOfWork) : IDirectoryReader
 {
     public async Task<IReadOnlyList<TrustEntryDto>> TrustAsync(string? category, CancellationToken ct)
     {
-        var query = db.TrustEntries.AsQueryable();
-        if (!string.IsNullOrWhiteSpace(category) && Enum.TryParse<TrustCategory>(category, true, out var parsed))
-            query = query.Where(t => t.Category == parsed);
+        TrustCategory? parsed = null;
+        if (!string.IsNullOrWhiteSpace(category) && Enum.TryParse<TrustCategory>(category, true, out var wanted))
+            parsed = wanted;
 
-        return await query.OrderByDescending(t => t.CreatedAt)
-            .Select(t => new TrustEntryDto(t.Id, t.Category.ToString(), t.Name, t.Area, t.Phone, t.Note,
-                db.Members.Where(m => m.Id == t.UsedByMemberId).Select(m => m.FullName).FirstOrDefault() ?? "",
-                t.CreatedAt))
-            .ToListAsync(ct);
+        var rows = await unitOfWork.Directory.TrustAsync(parsed, ct);
+        return rows.Select(t => new TrustEntryDto(t.Id, t.Category.ToString(), t.Name, t.Area, t.Phone, t.Note,
+            t.UsedByName, t.CreatedAt)).ToList();
     }
 
     /// <summary>Opt-in only: a member's number appears because they chose to show it.</summary>
-    public async Task<IReadOnlyList<NumberDto>> NumbersAsync(bool isAdmin, Guid? memberId, CancellationToken ct) =>
-        await db.Members.Where(m => m.Status == Domain.Members.MemberStatus.Active && (isAdmin || m.NumbersOptIn)
-                                    && (memberId == null || m.Id == memberId))
-            .OrderBy(m => m.FullName)
-            .Select(m => new NumberDto(m.Id, m.FullName, m.NumbersOptIn ? m.Phone : null, m.Branch, m.NumbersOptIn))
-            .ToListAsync(ct);
+    public async Task<IReadOnlyList<NumberDto>> NumbersAsync(bool isAdmin, Guid? memberId, CancellationToken ct)
+    {
+        var rows = await unitOfWork.Directory.NumbersAsync(isAdmin, memberId, ct);
+        return rows.Select(m => new NumberDto(m.MemberId, m.FullName, m.Phone, m.Branch, m.OptedIn)).ToList();
+    }
 
     /// <summary>Coarse by design: a city, never an address.</summary>
-    public async Task<IReadOnlyList<MapPinDto>> MapAsync(CancellationToken ct) =>
-        await db.Members.Where(m => m.Status == Domain.Members.MemberStatus.Active && m.MapOptIn && m.City != null)
-            .OrderBy(m => m.City)
-            .Select(m => new MapPinDto(m.Id, m.FullName, m.City!, m.Branch))
-            .ToListAsync(ct);
+    public async Task<IReadOnlyList<MapPinDto>> MapAsync(CancellationToken ct)
+    {
+        var rows = await unitOfWork.Directory.MapAsync(ct);
+        return rows.Select(m => new MapPinDto(m.MemberId, m.FullName, m.City, m.Branch)).ToList();
+    }
 }

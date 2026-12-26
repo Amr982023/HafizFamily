@@ -40,6 +40,18 @@ public sealed class UnitOfWork(DbContext db) : IUnitOfWork
         (Dafter.Domain.Memories.IMemoryRepository)_repositories.GetOrAdd(typeof(Dafter.Domain.Memories.IMemoryRepository),
             _ => new Memories.MemoryRepository((AppDbContext)db));
 
+    public Dafter.Domain.Directory.IDirectoryRepository Directory =>
+        (Dafter.Domain.Directory.IDirectoryRepository)_repositories.GetOrAdd(typeof(Dafter.Domain.Directory.IDirectoryRepository),
+            _ => new Directory.DirectoryRepository((AppDbContext)db));
+
+    public Dafter.Domain.Tree.ITreeRepository Tree =>
+        (Dafter.Domain.Tree.ITreeRepository)_repositories.GetOrAdd(typeof(Dafter.Domain.Tree.ITreeRepository),
+            _ => new Tree.TreeRepository((AppDbContext)db));
+
+    public Dafter.Domain.Book.IBookRepository Book =>
+        (Dafter.Domain.Book.IBookRepository)_repositories.GetOrAdd(typeof(Dafter.Domain.Book.IBookRepository),
+            _ => new Book.BookRepository((AppDbContext)db));
+
     public Dafter.Domain.Common.ISectionYearsRepository SectionYears =>
         (Dafter.Domain.Common.ISectionYearsRepository)_repositories.GetOrAdd(typeof(Dafter.Domain.Common.ISectionYearsRepository),
             _ => new SectionYearsRepository((AppDbContext)db));
