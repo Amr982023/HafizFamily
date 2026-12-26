@@ -8,24 +8,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Dafter.Application.Admin;
 
-/// <summary>What the admin dashboard reads: who is waiting at the door, and who is already in.</summary>
-public sealed class AdminMembersReader(IAppDbContext db)
-{
-    /// <summary>Waiting means never let in. Someone who was activated and later stopped is not a request.</summary>
-    public async Task<IReadOnlyList<PendingMemberDto>> PendingAsync(CancellationToken ct) =>
-        await db.Members.Where(m => m.Status == MemberStatus.Inactive && m.ActivatedAt == null)
-            .OrderBy(m => m.CreatedAt)
-            .Select(m => new PendingMemberDto(m.Id, m.FullName, m.Email, m.CreatedAt, m.EmailVerifiedAt != null))
-            .ToListAsync(ct);
-
-    public async Task<IReadOnlyList<ActiveMemberDto>> ActiveAsync(CancellationToken ct) =>
-        await db.Members.Where(m => m.Status == MemberStatus.Active)
-            .OrderBy(m => m.ActivatedAt ?? m.CreatedAt)
-            .Select(m => new ActiveMemberDto(m.Id, m.FullName, m.Email,
-                m.Role == MemberRole.Admin ? "Admin" : "Member", m.CreatedAt, m.ActivatedAt))
-            .ToListAsync(ct);
-}
-
 /// <summary>
 /// Taking a request off the list. A member who wrote nothing is deleted with their session rows; a
 /// member who has content is only stopped, because their posts must keep their author.
@@ -83,29 +65,5 @@ public sealed class RemoveMemberHandler(IAppDbContext db)
             .Where(n => n.Kind == NotificationKind.MemberPending && n.TargetId == memberId)
             .ToListAsync(ct);
         if (rows.Count > 0) db.Notifications.RemoveRange(rows);
-    }
-}
-
-/// <summary>Stopping an active member. The admin account cannot be stopped, and the domain says so.</summary>
-public sealed class DeactivateMemberHandler(IAppDbContext db, ICacheService cache)
-{
-    public async Task<Result<bool>> HandleAsync(Guid memberId, CancellationToken ct)
-    {
-        var member = await db.Members.FirstOrDefaultAsync(m => m.Id == memberId, ct);
-        if (member is null) return Result<bool>.Fail("member.not_found", "مفيش عضو بالرقم ده.");
-
-        try
-        {
-            member.Deactivate();
-        }
-        catch (DomainException ex)
-        {
-            return Result<bool>.Fail(ex.Code, ex.Message);
-        }
-
-        await RemoveMemberHandler.ClearPendingNotificationsAsync(db, memberId, ct);
-        await db.SaveChangesAsync(ct);
-        await cache.RemoveAsync(CacheKeys.MemberProfile(member.Id), ct);
-        return Result<bool>.Ok(true);
     }
 }

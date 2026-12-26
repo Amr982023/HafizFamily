@@ -66,12 +66,3 @@ public sealed class EngagementHandler(IAppDbContext db, IClock clock)
             .ToListAsync(ct);
     }
 }
-
-public sealed class MemberChoices(IAppDbContext db)
-{
-    public async Task<IReadOnlyList<MemberChoice>> ActiveAsync(CancellationToken ct) =>
-        await db.Members.Where(m => m.Status == Domain.Members.MemberStatus.Active)
-            .OrderBy(m => m.FullName)
-            .Select(m => new MemberChoice(m.Id, m.FullName, m.BirthDate))
-            .ToListAsync(ct);
-}
