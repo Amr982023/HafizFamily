@@ -29,7 +29,7 @@ public sealed class AdminController(AdminMembersReader reader, ActivateMemberHan
     {
         var result = await remove.HandleAsync(id, ct);
         return result.Match<IActionResult>(
-            Ok,
+            value => Ok(value),
             error => Problem(statusCode: StatusCodes.Status400BadRequest, title: error.Code, detail: error.Message));
     }
 
@@ -38,7 +38,7 @@ public sealed class AdminController(AdminMembersReader reader, ActivateMemberHan
     {
         var result = await deactivate.HandleAsync(id, ct);
         return result.Match<IActionResult>(
-            Ok,
+            value => Ok(value),
             error => Problem(statusCode: StatusCodes.Status400BadRequest, title: error.Code, detail: error.Message));
     }
 
@@ -48,7 +48,7 @@ public sealed class AdminController(AdminMembersReader reader, ActivateMemberHan
         if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var actorId)) return Unauthorized();
         var result = await activate.HandleAsync(id, actorId, ct);
         return result.Match<IActionResult>(
-            Ok,
+            value => Ok(value),
             error => Problem(statusCode: StatusCodes.Status400BadRequest, title: error.Code, detail: error.Message));
     }
 }
