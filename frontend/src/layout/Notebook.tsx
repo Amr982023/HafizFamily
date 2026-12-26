@@ -46,25 +46,28 @@ export function Notebook({ active, children, left, video, showRail = true, wide 
 
         <div className={`notebook${wide ? ' notebook--wide' : ''}`}>
           {showRail && <TabRail active={active} />}
-          <section className={`page page--right${wide ? ' page--wide' : ''}`}>
-            {children}
-            {wide && showVideo ? <FramedVideo /> : null}
-          </section>
-          {!wide && (
-            <>
-              <div className="spine" aria-hidden="true">
-                {Array.from({ length: 14 }, (_, i) => <span key={i} className="spine__ring" />)}
-              </div>
-              <section className="page page--left">
-                {left ?? (
-                  <div className="small" style={{ marginTop: 8 }}>
-                    الصفحة التانية من الدفتر بتتنفّس: مفيش حاجة مستعجلة هنا.
-                  </div>
-                )}
-                {showVideo ? <FramedVideo /> : null}
-              </section>
-            </>
-          )}
+          {/* The spread is its own box so a phone can stack the two pages without moving the rail. */}
+          <div className="pages">
+            <section className={`page page--right${wide ? ' page--wide' : ''}`}>
+              {children}
+              {wide && showVideo ? <FramedVideo /> : null}
+            </section>
+            {!wide && (
+              <>
+                <div className="spine" aria-hidden="true">
+                  {Array.from({ length: 14 }, (_, i) => <span key={i} className="spine__ring" />)}
+                </div>
+                <section className="page page--left">
+                  {left ?? (
+                    <div className="small" style={{ marginTop: 8 }}>
+                      الصفحة التانية من الدفتر بتتنفّس: مفيش حاجة مستعجلة هنا.
+                    </div>
+                  )}
+                  {showVideo ? <FramedVideo /> : null}
+                </section>
+              </>
+            )}
+          </div>
         </div>
       </div>
       {showRail && <BottomBar active={active} />}

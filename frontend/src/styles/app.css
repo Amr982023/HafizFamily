@@ -16,6 +16,14 @@
   min-height: min(84vh, 760px);
 }
 
+/* The spread is its own box: on a phone the two pages stack inside it while the rail stays put. */
+.pages {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: stretch;
+}
+
 .page {
   flex: 1;
   display: flex;
@@ -401,61 +409,87 @@
 }
 
 @media (max-width: 900px) {
+  /* A phone holds the notebook upright: the sections stay on the right edge as a rail, and the
+     spread turns into a vertical notebook with the two pages one above the other. */
   .desk {
     padding: 0;
-    align-items: stretch;
+    display: block;
   }
 
   .notebook {
-    flex-direction: column;
     width: 100%;
     filter: none;
+    padding-inline-end: 46px;
   }
 
-  /* Stacked: the binding turns into a row of rings and sits between the two pages, so the page
-     break is visible instead of the left page reading as more of the right one. */
+  .pages {
+    flex-direction: column;
+    gap: 10px;
+    padding: 10px;
+  }
+
+  /* The binding of an upright notebook runs across the page, so the rings lie flat between the
+     two sheets. */
   .spine {
     order: 0;
     width: 100%;
-    height: 22px;
+    height: 20px;
     flex-direction: row;
     justify-content: space-between;
-    padding: 0 10px;
-    box-shadow: inset 0 -6px 10px rgba(60, 40, 20, 0.18);
+    padding: 0 8px;
+    border-radius: 4px;
+    box-shadow: inset 0 -5px 9px rgba(60, 40, 20, 0.16);
   }
 
   .spine__ring {
-    width: 15px;
-    height: 16px;
+    width: 14px;
+    height: 15px;
     margin: 0;
   }
 
+  /* The rail sits on the right edge of the screen, exactly where it sits on the desk. */
   .tabrail {
-    display: none;
+    position: fixed;
+    inset-inline-end: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    z-index: 30;
+    gap: 3px;
   }
 
+  .tab {
+    width: 44px;
+    height: 46px;
+    border-radius: 8px 0 0 8px;
+    padding-top: 5px;
+  }
+
+  .tab__icon { width: 17px; height: 17px; }
+
+  .tab span { font-size: 8px; line-height: 1; }
+
+  /* Each sheet keeps its own height: the two pages follow one another, they never share a scroll. */
   .page {
-    min-height: 100dvh;
-    border-radius: 0;
-    padding-bottom: 24px;
-    box-shadow: none;
+    flex: none;
+    min-height: 0;
+    border-radius: 8px;
+    box-shadow: 0 8px 18px rgba(60, 40, 20, 0.16);
+    padding-top: 20px;
+    padding-bottom: 22px;
   }
-
-  .notebook { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
 
   .page::after {
     inset-inline-end: 16px;
   }
 
-  /* Both pages stay on the phone. The spread stacks: the right page first, the rings, then the
-     left page under it, so the second page is readable instead of thrown away. */
   .page--left {
     display: block;
+    flex: none;
     min-height: 0;
-    border-radius: 0;
-    box-shadow: none;
-    padding-top: 18px;
-    padding-bottom: 24px;
+    border-radius: 8px;
+    padding-top: 20px;
+    padding-bottom: 22px;
   }
 
   .page--left::after { display: none; }
@@ -464,31 +498,13 @@
     display: none;
   }
 
-  .bottombar {
-    position: fixed;
-    inset-inline: 0;
-    bottom: 0;
-    display: flex;
-    gap: 2px;
-    overflow-x: auto;
-    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
-    background: rgba(250, 245, 232, 0.96);
-    border-top: 1px solid rgba(120, 100, 70, 0.25);
-    backdrop-filter: blur(6px);
-    z-index: 20;
-  }
+  .sitebar { padding: 0 12px; }
+  .sitebar__brand { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sitebar__me { font-size: 12px; }
 
-  .bottombar a {
-    flex: none;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 2px;
-    padding: 6px 10px;
-    border-radius: 10px;
-    font-size: 10px;
-    color: #fff8ec;
-  }
+  /* The rail replaces the bar along the bottom, so the bar goes. */
+  .bottombar { display: none; }
+}
 }
 
 .yearchip {
