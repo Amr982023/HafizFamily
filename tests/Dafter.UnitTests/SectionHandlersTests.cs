@@ -159,7 +159,7 @@ public sealed class SectionHandlersTests
         db.Members.Add(other);
         await db.SaveChangesAsync();
 
-        var write = new MarketWriteHandler(db, clock);
+        var write = new MarketWriteHandler(new UnitOfWork(db), clock);
         var itemId = (await write.CreateAsync(other.Id, "طربيزة", null, 2500m, false, null, default)).Value;
 
         var byOther = await write.SetStatusAsync(admin.Id, false, itemId, Domain.Market.MarketStatus.Closed, default);

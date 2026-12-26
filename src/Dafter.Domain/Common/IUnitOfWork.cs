@@ -14,5 +14,7 @@ public interface IUnitOfWork
 
     ISectionYearsRepository SectionYears { get; }
 
+    Market.IMarketRepository Market { get; }
+
     Task<int> SaveChangesAsync(CancellationToken ct);
 }

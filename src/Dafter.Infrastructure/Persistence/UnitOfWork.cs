@@ -20,6 +20,10 @@ public sealed class UnitOfWork(DbContext db) : IUnitOfWork
         (Dafter.Domain.Common.ISectionYearsRepository)_repositories.GetOrAdd(typeof(Dafter.Domain.Common.ISectionYearsRepository),
             _ => new SectionYearsRepository((AppDbContext)db));
 
+    public Dafter.Domain.Market.IMarketRepository Market =>
+        (Dafter.Domain.Market.IMarketRepository)_repositories.GetOrAdd(typeof(Dafter.Domain.Market.IMarketRepository),
+            _ => new Market.MarketRepository((AppDbContext)db));
+
     public IRepository<T> Repository<T>() where T : class =>
         (IRepository<T>)_repositories.GetOrAdd(typeof(T), _ => new GenericRepository<T>(db));
 
