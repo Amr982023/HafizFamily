@@ -8,6 +8,10 @@ public sealed class UnitOfWork(DbContext db) : IUnitOfWork
 {
     private readonly ConcurrentDictionary<Type, object> _repositories = new();
 
+    public Dafter.Domain.Members.IMemberRepository Members =>
+        (Dafter.Domain.Members.IMemberRepository)_repositories.GetOrAdd(typeof(Dafter.Domain.Members.IMemberRepository),
+            _ => new Members.MemberRepository((AppDbContext)db));
+
     public IRepository<T> Repository<T>() where T : class =>
         (IRepository<T>)_repositories.GetOrAdd(typeof(T), _ => new GenericRepository<T>(db));
 

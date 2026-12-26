@@ -1,12 +1,7 @@
-using Dafter.Application.Abstractions;
-using Dafter.Application.Auth;
-using Dafter.Application.Common;
-using Dafter.Domain;
-using Dafter.Domain.Members;
-using Dafter.Domain.Notifications;
-using Microsoft.EntityFrameworkCore;
-
 using Dafter.Application.Admin.Interfaces;
+using Dafter.Application.Common;
+using Dafter.Domain.Common;
+using Dafter.Domain.Members;
 
 namespace Dafter.Application.Admin;
 
@@ -14,58 +9,30 @@ namespace Dafter.Application.Admin;
 /// Taking a request off the list. A member who wrote nothing is deleted with their session rows; a
 /// member who has content is only stopped, because their posts must keep their author.
 /// </summary>
-public sealed class RemoveMemberHandler(IAppDbContext db) : IRemoveMemberHandler
+public sealed class RemoveMemberHandler(IUnitOfWork unitOfWork) : IRemoveMemberHandler
 {
     public async Task<Result<RemovalResult>> HandleAsync(Guid memberId, CancellationToken ct)
     {
-        var member = await db.Members.FirstOrDefaultAsync(m => m.Id == memberId, ct);
+        var member = await unitOfWork.Members.FindAsync(memberId, ct);
         if (member is null) return Result<RemovalResult>.Fail("member.not_found", "مفيش عضو بالرقم ده.");
         if (member.Role == MemberRole.Admin)
             return Result<RemovalResult>.Fail("member.admin_immutable", "حساب الأدمن مش بيتشال.");
 
-        await ClearPendingNotificationsAsync(db, memberId, ct);
+        // The bell entry that said «مستني تفعيل» has no meaning once they are handled.
+        unitOfWork.Members.ClearPendingNotifications(memberId);
 
-        if (await HasContentAsync(db, memberId, ct))
+        if (await unitOfWork.Members.HasWrittenAnythingAsync(memberId, ct))
         {
             member.Deactivate();
-            await db.SaveChangesAsync(ct);
+            unitOfWork.Members.Update(member);
+            await unitOfWork.SaveChangesAsync(ct);
             return Result<RemovalResult>.Ok(new RemovalResult(false, true));
         }
 
         // Nothing of theirs to keep. Sessions and notifications are not content, so they go with them.
-        db.RefreshTokens.RemoveRange(db.RefreshTokens.Where(t => t.MemberId == memberId));
-        db.Notifications.RemoveRange(db.Notifications.Where(n => n.MemberId == memberId));
-        db.Members.Remove(member);
-        await db.SaveChangesAsync(ct);
+        unitOfWork.Members.RemoveSessions(memberId);
+        unitOfWork.Members.Remove(member);
+        await unitOfWork.SaveChangesAsync(ct);
         return Result<RemovalResult>.Ok(new RemovalResult(true, false));
-    }
-
-    public static async Task<bool> HasContentAsync(IAppDbContext db, Guid memberId, CancellationToken ct) =>
-        await db.Posts.AnyAsync(p => p.AuthorId == memberId, ct)
-        || await db.Comments.AnyAsync(c => c.AuthorId == memberId, ct)
-        || await db.Reactions.AnyAsync(r => r.MemberId == memberId, ct)
-        || await db.Dishes.AnyAsync(d => d.OwnerId == memberId, ct)
-        || await db.DishVotes.AnyAsync(v => v.MemberId == memberId, ct)
-        || await db.Memories.AnyAsync(m => m.CreatedById == memberId, ct)
-        || await db.GuessGames.AnyAsync(g => g.CreatedById == memberId, ct)
-        || await db.Guesses.AnyAsync(g => g.MemberId == memberId, ct)
-        || await db.VoiceStories.AnyAsync(s => s.SpeakerId == memberId, ct)
-        || await db.Messages.AnyAsync(m => m.AuthorId == memberId, ct)
-        || await db.MessageReactions.AnyAsync(r => r.MemberId == memberId, ct)
-        || await db.Events.AnyAsync(e => e.CreatedById == memberId, ct)
-        || await db.Rsvps.AnyAsync(r => r.MemberId == memberId, ct)
-        || await db.TrustEntries.AnyAsync(t => t.UsedByMemberId == memberId, ct)
-        || await db.MarketItems.AnyAsync(i => i.OwnerId == memberId, ct)
-        || await db.People.AnyAsync(p => p.MemberId == memberId, ct)
-        || await db.TreeSuggestions.AnyAsync(s => s.MemberId == memberId, ct);
-
-    /// <summary>The bell entry that said «مستني تفعيل» has no meaning once they are handled.
-    /// The rows are staged for removal; the caller saves.</summary>
-    public static async Task ClearPendingNotificationsAsync(IAppDbContext db, Guid memberId, CancellationToken ct)
-    {
-        var rows = await db.Notifications
-            .Where(n => n.Kind == NotificationKind.MemberPending && n.TargetId == memberId)
-            .ToListAsync(ct);
-        if (rows.Count > 0) db.Notifications.RemoveRange(rows);
     }
 }

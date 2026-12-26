@@ -17,7 +17,7 @@ public sealed class AdminMembersTests
             .UseInMemoryDatabase($"dafter-admin-{Guid.NewGuid():N}").Options);
 
     private static DeactivateMemberHandler Deactivate(AppDbContext db) =>
-        new(db, new ResilientCacheService(new FakeDistributedCache(), NullLogger<ResilientCacheService>.Instance));
+        new(new UnitOfWork(db), new ResilientCacheService(new FakeDistributedCache(), NullLogger<ResilientCacheService>.Instance));
 
     private static async Task<(AppDbContext Db, TestClock Clock, Member Admin, Member Waiting)> SeedAsync()
     {
@@ -39,7 +39,7 @@ public sealed class AdminMembersTests
         db.Members.Add(unverified);
         await db.SaveChangesAsync();
 
-        var pending = await new AdminMembersReader(db).PendingAsync(default);
+        var pending = await new AdminMembersReader(new UnitOfWork(db)).PendingAsync(default);
 
         Assert.Equal(2, pending.Count);
         Assert.True(pending.Single(p => p.Id == waiting.Id).EmailVerified);
@@ -52,13 +52,13 @@ public sealed class AdminMembersTests
         var (db, clock, admin, waiting) = await SeedAsync();
         waiting.Activate(admin.Id, clock.UtcNow);
         await db.SaveChangesAsync();
-        Assert.Empty(await new AdminMembersReader(db).PendingAsync(default));
+        Assert.Empty(await new AdminMembersReader(new UnitOfWork(db)).PendingAsync(default));
 
         waiting.Deactivate();
         await db.SaveChangesAsync();
 
-        Assert.Empty(await new AdminMembersReader(db).PendingAsync(default));
-        Assert.DoesNotContain(await new AdminMembersReader(db).ActiveAsync(default), m => m.Id == waiting.Id);
+        Assert.Empty(await new AdminMembersReader(new UnitOfWork(db)).PendingAsync(default));
+        Assert.DoesNotContain(await new AdminMembersReader(new UnitOfWork(db)).ActiveAsync(default), m => m.Id == waiting.Id);
     }
 
     [Fact]
@@ -68,7 +68,7 @@ public sealed class AdminMembersTests
         db.RefreshTokens.Add(new Dafter.Domain.Auth.RefreshToken(Guid.NewGuid(), waiting.Id, "hash", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddDays(7)));
         await db.SaveChangesAsync();
 
-        var result = await new RemoveMemberHandler(db).HandleAsync(waiting.Id, default);
+        var result = await new RemoveMemberHandler(new UnitOfWork(db)).HandleAsync(waiting.Id, default);
 
         Assert.True(result.IsSuccess);
         Assert.True(result.Value!.Removed);
@@ -85,7 +85,7 @@ public sealed class AdminMembersTests
         db.Posts.Add(new Post(Guid.NewGuid(), waiting.Id, "كلام من يوسف", clock.UtcNow));
         await db.SaveChangesAsync();
 
-        var result = await new RemoveMemberHandler(db).HandleAsync(waiting.Id, default);
+        var result = await new RemoveMemberHandler(new UnitOfWork(db)).HandleAsync(waiting.Id, default);
 
         Assert.True(result.IsSuccess);
         Assert.False(result.Value!.Removed);
@@ -100,7 +100,7 @@ public sealed class AdminMembersTests
     {
         var (db, _, admin, _) = await SeedAsync();
 
-        var removed = await new RemoveMemberHandler(db).HandleAsync(admin.Id, default);
+        var removed = await new RemoveMemberHandler(new UnitOfWork(db)).HandleAsync(admin.Id, default);
         var stopped = await Deactivate(db).HandleAsync(admin.Id, default);
 
         Assert.Equal("member.admin_immutable", removed.Error!.Code);
@@ -118,7 +118,7 @@ public sealed class AdminMembersTests
         var result = await Deactivate(db).HandleAsync(waiting.Id, default);
 
         Assert.True(result.IsSuccess);
-        Assert.DoesNotContain(await new AdminMembersReader(db).ActiveAsync(default), m => m.Id == waiting.Id);
+        Assert.DoesNotContain(await new AdminMembersReader(new UnitOfWork(db)).ActiveAsync(default), m => m.Id == waiting.Id);
         Assert.Equal(MemberStatus.Inactive, (await db.Members.SingleAsync(m => m.Id == waiting.Id)).Status);
     }
 
@@ -130,7 +130,7 @@ public sealed class AdminMembersTests
             "يوسف مستني تفعيل", waiting.Email, waiting.Id, clock.UtcNow));
         await db.SaveChangesAsync();
 
-        await new RemoveMemberHandler(db).HandleAsync(waiting.Id, default);
+        await new RemoveMemberHandler(new UnitOfWork(db)).HandleAsync(waiting.Id, default);
 
         Assert.Equal(0, await db.Notifications.CountAsync(n => n.Kind == NotificationKind.MemberPending));
     }
@@ -142,7 +142,7 @@ public sealed class AdminMembersTests
         waiting.Activate(admin.Id, clock.UtcNow);
         await db.SaveChangesAsync();
 
-        var active = await new AdminMembersReader(db).ActiveAsync(default);
+        var active = await new AdminMembersReader(new UnitOfWork(db)).ActiveAsync(default);
 
         Assert.Equal(2, active.Count);
         Assert.Equal("Admin", active.Single(a => a.Id == admin.Id).Role);

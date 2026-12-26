@@ -8,5 +8,7 @@ public interface IUnitOfWork
 {
     IRepository<T> Repository<T>() where T : class;
 
+    Members.IMemberRepository Members { get; }
+
     Task<int> SaveChangesAsync(CancellationToken ct);
 }

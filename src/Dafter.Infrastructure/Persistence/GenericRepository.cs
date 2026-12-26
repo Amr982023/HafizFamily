@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Dafter.Infrastructure.Persistence;
 
 /// <summary>The generic repository, the only place that touches a DbSet for plain CRUD.</summary>
-public sealed class GenericRepository<T>(DbContext db) : IRepository<T> where T : class
+public class GenericRepository<T>(DbContext db) : IRepository<T> where T : class
 {
     public Task<T?> FindAsync(Guid id, CancellationToken ct) => db.Set<T>().FindAsync([id], ct).AsTask();
 
