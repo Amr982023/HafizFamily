@@ -1,9 +1,8 @@
 using Dafter.Application.Abstractions;
 using Dafter.Application.Common;
-using Dafter.Domain.Memories;
-using Microsoft.EntityFrameworkCore;
-
 using Dafter.Application.Memories.Interfaces;
+using Dafter.Domain.Common;
+using Dafter.Domain.Memories;
 
 namespace Dafter.Application.Memories;
 
@@ -12,12 +11,12 @@ namespace Dafter.Application.Memories;
 /// the photos. Photos arrive as the whole set the screen shows, so removing one removes it.
 /// A null photo list leaves the photos alone.
 /// </summary>
-public sealed class EditMemoryHandler(IAppDbContext db) : IEditMemoryHandler
+public sealed class EditMemoryHandler(IUnitOfWork unitOfWork) : IEditMemoryHandler
 {
     public async Task<Result<bool>> HandleAsync(Guid actorId, bool isAdmin, Guid memoryId, int year, int? month, int? day,
         string title, string body, IReadOnlyList<Guid>? imageIds, Guid? coverImageId, CancellationToken ct)
     {
-        var memory = await db.Memories.FirstOrDefaultAsync(m => m.Id == memoryId && m.DeletedAt == null, ct);
+        var memory = await unitOfWork.Memories.FindMemoryAsync(memoryId, ct);
         if (memory is null) return Result<bool>.Fail("memory.not_found", "الذكرى مش موجودة.");
         if (!isAdmin && memory.CreatedById != actorId)
             return Result<bool>.Fail("memory.forbidden", "مش من حقك تعدّل الذكرى دي.");
@@ -31,25 +30,26 @@ public sealed class EditMemoryHandler(IAppDbContext db) : IEditMemoryHandler
             return Result<bool>.Fail(ex.Code, ex.Message);
         }
 
-        var current = await db.MemoryImages.Where(i => i.MemoryId == memoryId)
-            .OrderBy(i => i.Position).ToListAsync(ct);
+        var current = await unitOfWork.Memories.ImagesAsync(memoryId, ct);
         var photos = current.Select(row => row.ImageId).ToList();
 
         if (imageIds is not null)
         {
             photos = imageIds.Take(20).Distinct().ToList();
-            db.MemoryImages.RemoveRange(current.Where(row => !photos.Contains(row.ImageId)));
+            var dropped = current.Where(row => !photos.Contains(row.ImageId)).ToList();
+            if (dropped.Count > 0) unitOfWork.Memories.RemoveImages(dropped);
+
+            var added = new List<MemoryImage>();
             for (var position = 0; position < photos.Count; position++)
             {
                 var row = current.FirstOrDefault(x => x.ImageId == photos[position]);
                 if (row is null)
-                    db.MemoryImages.Add(new MemoryImage
-                    {
-                        Id = Guid.NewGuid(), MemoryId = memoryId, ImageId = photos[position], Position = position
-                    });
+                    added.Add(new MemoryImage { Id = Guid.NewGuid(), MemoryId = memoryId, ImageId = photos[position], Position = position });
                 else
                     row.Position = position;
             }
+
+            if (added.Count > 0) await unitOfWork.Memories.AddImagesAsync(added, ct);
         }
 
         // The cover is one of the photos. If it was taken away, the first one left takes its place,
@@ -59,7 +59,8 @@ public sealed class EditMemoryHandler(IAppDbContext db) : IEditMemoryHandler
             cover = photos.Count > 0 ? photos[0] : null;
         memory.SetCover(cover);
 
-        await db.SaveChangesAsync(ct);
+        unitOfWork.Memories.Update(memory);
+        await unitOfWork.SaveChangesAsync(ct);
         return Result<bool>.Ok(true);
     }
 }

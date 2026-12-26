@@ -10,6 +10,8 @@ public interface IMemberRepository : Common.IRepository<Member>
 {
     Task<Member?> FindByEmailAsync(string email, CancellationToken ct);
 
+    Task<string?> FindNameAsync(Guid memberId, CancellationToken ct);
+
     Task<IReadOnlyList<Member>> ListWaitingAsync(CancellationToken ct);
 
     Task<IReadOnlyList<Member>> ListInsideAsync(CancellationToken ct);

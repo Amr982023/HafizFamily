@@ -12,9 +12,33 @@ public sealed class UnitOfWork(DbContext db) : IUnitOfWork
         (Dafter.Domain.Members.IMemberRepository)_repositories.GetOrAdd(typeof(Dafter.Domain.Members.IMemberRepository),
             _ => new Members.MemberRepository((AppDbContext)db));
 
+    public Dafter.Domain.Auth.IAuthRepository Auth =>
+        (Dafter.Domain.Auth.IAuthRepository)_repositories.GetOrAdd(typeof(Dafter.Domain.Auth.IAuthRepository),
+            _ => new Auth.AuthRepository((AppDbContext)db));
+
     public Dafter.Domain.Feed.IFeedRepository Posts =>
         (Dafter.Domain.Feed.IFeedRepository)_repositories.GetOrAdd(typeof(Dafter.Domain.Feed.IFeedRepository),
             _ => new Feed.FeedRepository((AppDbContext)db));
+
+    public Dafter.Domain.Chat.IChatRepository Chat =>
+        (Dafter.Domain.Chat.IChatRepository)_repositories.GetOrAdd(typeof(Dafter.Domain.Chat.IChatRepository),
+            _ => new Chat.ChatRepository((AppDbContext)db));
+
+    public Dafter.Domain.Notifications.INotificationRepository Notifications =>
+        (Dafter.Domain.Notifications.INotificationRepository)_repositories.GetOrAdd(typeof(Dafter.Domain.Notifications.INotificationRepository),
+            _ => new Notifications.NotificationRepository((AppDbContext)db));
+
+    public Dafter.Domain.Calendar.ICalendarRepository Calendar =>
+        (Dafter.Domain.Calendar.ICalendarRepository)_repositories.GetOrAdd(typeof(Dafter.Domain.Calendar.ICalendarRepository),
+            _ => new Calendar.CalendarRepository((AppDbContext)db));
+
+    public Dafter.Domain.Kitchen.IKitchenRepository Kitchen =>
+        (Dafter.Domain.Kitchen.IKitchenRepository)_repositories.GetOrAdd(typeof(Dafter.Domain.Kitchen.IKitchenRepository),
+            _ => new Kitchen.KitchenRepository((AppDbContext)db));
+
+    public Dafter.Domain.Memories.IMemoryRepository Memories =>
+        (Dafter.Domain.Memories.IMemoryRepository)_repositories.GetOrAdd(typeof(Dafter.Domain.Memories.IMemoryRepository),
+            _ => new Memories.MemoryRepository((AppDbContext)db));
 
     public Dafter.Domain.Common.ISectionYearsRepository SectionYears =>
         (Dafter.Domain.Common.ISectionYearsRepository)_repositories.GetOrAdd(typeof(Dafter.Domain.Common.ISectionYearsRepository),

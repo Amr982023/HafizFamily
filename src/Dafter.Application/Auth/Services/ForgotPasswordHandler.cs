@@ -1,15 +1,12 @@
 using Dafter.Application.Abstractions;
-using Dafter.Application.Common;
-using Dafter.Domain;
-using Dafter.Domain.Auth;
-using Dafter.Domain.Members;
-using Microsoft.EntityFrameworkCore;
-
 using Dafter.Application.Auth.Interfaces;
+using Dafter.Application.Common;
+using Dafter.Domain.Auth;
+using Dafter.Domain.Common;
 
 namespace Dafter.Application.Auth;
 
-public sealed class ForgotPasswordHandler(IAppDbContext db, IOtpService otp, IEmailSender email, IClock clock) : IForgotPasswordHandler
+public sealed class ForgotPasswordHandler(IUnitOfWork unitOfWork, IOtpService otp, IEmailSender email, IClock clock) : IForgotPasswordHandler
 {
     /// <summary>
     /// Returns a binding id either way. The response shape must not reveal whether the
@@ -19,14 +16,15 @@ public sealed class ForgotPasswordHandler(IAppDbContext db, IOtpService otp, IEm
     {
         var normalized = AuthRules.Normalize(request.Email);
         var binding = Guid.NewGuid().ToString("N");
-        var member = await db.Members.FirstOrDefaultAsync(m => m.Email == normalized, ct);
+        var member = await unitOfWork.Auth.FindMemberByEmailAsync(normalized, ct);
 
         if (member is null) return Result<string>.Ok(binding);
 
         var now = clock.UtcNow;
         var (code, hash) = otp.Generate();
-        db.OtpCodes.Add(new OtpCode(Guid.NewGuid(), normalized, OtpPurpose.PasswordReset, hash, binding, now, now + AuthRules.OtpLifetime, ip));
-        await db.SaveChangesAsync(ct);
+        await unitOfWork.Auth.AddOtpAsync(new OtpCode(Guid.NewGuid(), normalized, OtpPurpose.PasswordReset, hash, binding,
+            now, now + AuthRules.OtpLifetime, ip), ct);
+        await unitOfWork.SaveChangesAsync(ct);
         await email.SendAsync(normalized, "كود استعادة الباسورد", $"كودك هو {code}. صالح لمدة ١٠ دقايق.", ct);
 
         return Result<string>.Ok(binding);

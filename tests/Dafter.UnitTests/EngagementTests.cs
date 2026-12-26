@@ -51,7 +51,7 @@ public sealed class EngagementTests
     public async Task A_like_toggles_and_says_who_liked()
     {
         var (db, clock, amr, salma) = NewContext();
-        var dish = await new AddDishHandler(db, clock).HandleAsync(amr.Id, "كشري", Guid.NewGuid(), null, default);
+        var dish = await new AddDishHandler(new UnitOfWork(db), clock).HandleAsync(amr.Id, "كشري", Guid.NewGuid(), null, default);
         var handler = new EngagementHandler(db, clock);
 
         Assert.True((await handler.ToggleReactionAsync(EngagementTarget.Dish, dish.Value, salma.Id, "like", default)).Value);
@@ -67,12 +67,12 @@ public sealed class EngagementTests
     public async Task Memories_and_dishes_carry_their_own_like_and_comment_counts()
     {
         var (db, clock, amr, salma) = NewContext();
-        var memory = await new CreateMemoryHandler(db, clock).HandleAsync(amr.Id, 1998, null, null, "أول صورة", "كلام", new List<Guid> { Guid.NewGuid() }, default);
+        var memory = await new CreateMemoryHandler(new UnitOfWork(db), clock).HandleAsync(amr.Id, 1998, null, null, "أول صورة", "كلام", new List<Guid> { Guid.NewGuid() }, default);
         var handler = new EngagementHandler(db, clock);
         await handler.AddCommentAsync(EngagementTarget.Memory, memory.Value, salma.Id, "الله", default);
         await handler.ToggleReactionAsync(EngagementTarget.Memory, memory.Value, salma.Id, "like", default);
 
-        var list = await new MemoryReader(db).ListAsync(salma.Id, 1998, null, null, default);
+        var list = await new MemoryReader(new UnitOfWork(db)).ListAsync(salma.Id, 1998, null, null, default);
         Assert.Single(list);
         Assert.Equal(1, list[0].Likes);
         Assert.Equal(1, list[0].Comments);
@@ -103,10 +103,10 @@ public sealed class EngagementTests
     public async Task The_kitchen_filters_by_day_and_by_member_across_weeks()
     {
         var (db, clock, amr, salma) = NewContext();
-        var kitchen = new KitchenReader(db);
-        await new AddDishHandler(db, clock).HandleAsync(amr.Id, "ملوخية", Guid.NewGuid(), null, default);
+        var kitchen = new KitchenReader(new UnitOfWork(db));
+        await new AddDishHandler(new UnitOfWork(db), clock).HandleAsync(amr.Id, "ملوخية", Guid.NewGuid(), null, default);
         clock.UtcNow = clock.UtcNow.AddDays(-20);
-        await new AddDishHandler(db, clock).HandleAsync(salma.Id, "بامية", Guid.NewGuid(), null, default);
+        await new AddDishHandler(new UnitOfWork(db), clock).HandleAsync(salma.Id, "بامية", Guid.NewGuid(), null, default);
 
         var mine = await kitchen.ListAsync(amr.Id, null, new SectionFilter(null, null, null, salma.Id), default);
         Assert.Single(mine);

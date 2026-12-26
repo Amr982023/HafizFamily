@@ -30,7 +30,7 @@ public sealed class MemoryDateTests
     {
         var (db, clock, author) = await SeedAsync();
 
-        var id = (await new CreateMemoryHandler(db, clock)
+        var id = (await new CreateMemoryHandler(new UnitOfWork(db), clock)
             .HandleAsync(author.Id, 1987, 3, 14, "عيد ميلاد الجد", "", null, default)).Value;
 
         var memory = await db.Memories.SingleAsync(m => m.Id == id);
@@ -44,7 +44,7 @@ public sealed class MemoryDateTests
     {
         var (db, clock, author) = await SeedAsync();
 
-        var result = await new CreateMemoryHandler(db, clock)
+        var result = await new CreateMemoryHandler(new UnitOfWork(db), clock)
             .HandleAsync(author.Id, 1987, null, 14, "يوم بلا شهر", "", null, default);
 
         Assert.False(result.IsSuccess);
@@ -56,7 +56,7 @@ public sealed class MemoryDateTests
     {
         var (db, clock, author) = await SeedAsync();
 
-        var result = await new CreateMemoryHandler(db, clock)
+        var result = await new CreateMemoryHandler(new UnitOfWork(db), clock)
             .HandleAsync(author.Id, 1987, 2, 31, "تلاتين فبراير", "", null, default);
 
         Assert.False(result.IsSuccess);
@@ -67,10 +67,10 @@ public sealed class MemoryDateTests
     public async Task Editing_can_take_the_date_back_to_a_bare_year()
     {
         var (db, clock, author) = await SeedAsync();
-        var id = (await new CreateMemoryHandler(db, clock)
+        var id = (await new CreateMemoryHandler(new UnitOfWork(db), clock)
             .HandleAsync(author.Id, 1987, 3, 14, "عيد ميلاد الجد", "", null, default)).Value;
 
-        var result = await new EditMemoryHandler(db)
+        var result = await new EditMemoryHandler(new UnitOfWork(db))
             .HandleAsync(author.Id, false, id, 1987, null, null, "عيد ميلاد الجد", "", null, null, default);
 
         Assert.True(result.IsSuccess);
@@ -83,10 +83,10 @@ public sealed class MemoryDateTests
     public async Task A_memory_that_only_knows_its_year_is_under_that_year_and_under_no_month_or_day()
     {
         var (db, clock, author) = await SeedAsync();
-        var create = new CreateMemoryHandler(db, clock);
+        var create = new CreateMemoryHandler(new UnitOfWork(db), clock);
         var bare = (await create.HandleAsync(author.Id, 1987, null, null, "سنة بس", "", null, default)).Value;
         var dated = (await create.HandleAsync(author.Id, 1987, 3, 14, "يوم محدد", "", null, default)).Value;
-        var reader = new MemoryReader(db);
+        var reader = new MemoryReader(new UnitOfWork(db));
 
         var yearOnly = await reader.ListAsync(author.Id, 1987, null, null, default);
         Assert.Equal(2, yearOnly.Count);
@@ -106,7 +106,7 @@ public sealed class MemoryDateTests
     public async Task The_filter_offers_the_years_the_memories_really_hold_newest_first()
     {
         var (db, clock, author) = await SeedAsync();
-        var create = new CreateMemoryHandler(db, clock);
+        var create = new CreateMemoryHandler(new UnitOfWork(db), clock);
         await create.HandleAsync(author.Id, 2019, null, null, "قديمة", "", null, default);
         await create.HandleAsync(author.Id, 1998, 6, 29, "أقدم", "", null, default);
         await create.HandleAsync(author.Id, 2024, null, null, "أحدث", "", null, default);

@@ -52,10 +52,10 @@ public sealed class SectionHandlersTests
     public async Task Voting_twice_takes_the_vote_back()
     {
         var (db, clock, member) = NewContext();
-        var dishId = (await new AddDishHandler(db, clock).HandleAsync(member.Id, "فتة", Guid.NewGuid(), null, default)).Value;
+        var dishId = (await new AddDishHandler(new UnitOfWork(db), clock).HandleAsync(member.Id, "فتة", Guid.NewGuid(), null, default)).Value;
 
-        var first = await new VoteDishHandler(db, clock).HandleAsync(member.Id, dishId, default);
-        var second = await new VoteDishHandler(db, clock).HandleAsync(member.Id, dishId, default);
+        var first = await new VoteDishHandler(new UnitOfWork(db), clock).HandleAsync(member.Id, dishId, default);
+        var second = await new VoteDishHandler(new UnitOfWork(db), clock).HandleAsync(member.Id, dishId, default);
 
         Assert.Equal(1, first.Value);
         Assert.Equal(0, second.Value);
@@ -65,7 +65,7 @@ public sealed class SectionHandlersTests
     public async Task A_dish_needs_an_image()
     {
         var (db, clock, member) = NewContext();
-        var result = await new AddDishHandler(db, clock).HandleAsync(member.Id, "فتة", Guid.Empty, null, default);
+        var result = await new AddDishHandler(new UnitOfWork(db), clock).HandleAsync(member.Id, "فتة", Guid.Empty, null, default);
         Assert.False(result.IsSuccess);
         Assert.Equal("dish.image_required", result.Error!.Code);
     }
@@ -74,8 +74,8 @@ public sealed class SectionHandlersTests
     public async Task A_message_can_be_deleted_inside_five_minutes_and_not_after()
     {
         var (db, clock, member) = NewContext();
-        var send = new SendMessageHandler(db, clock);
-        var delete = new DeleteMessageHandler(db, clock);
+        var send = new SendMessageHandler(new UnitOfWork(db), clock);
+        var delete = new DeleteMessageHandler(new UnitOfWork(db), clock);
 
         var inside = (await send.HandleAsync(member.Id, "كلام", null, default)).Value;
         clock.UtcNow = clock.UtcNow.AddMinutes(4);
@@ -96,8 +96,8 @@ public sealed class SectionHandlersTests
         db.Members.Add(other);
         await db.SaveChangesAsync();
 
-        var messageId = (await new SendMessageHandler(db, clock).HandleAsync(other.Id, "هحط صورة", null, default)).Value;
-        var result = await new DeleteMessageHandler(db, clock).HandleAsync(admin.Id, true, messageId, default);
+        var messageId = (await new SendMessageHandler(new UnitOfWork(db), clock).HandleAsync(other.Id, "هحط صورة", null, default)).Value;
+        var result = await new DeleteMessageHandler(new UnitOfWork(db), clock).HandleAsync(admin.Id, true, messageId, default);
 
         Assert.True(result.IsSuccess);
         Assert.Equal(1, await db.ModerationLog.CountAsync());
@@ -107,7 +107,7 @@ public sealed class SectionHandlersTests
     public async Task A_memory_with_an_impossible_year_is_refused()
     {
         var (db, clock, member) = NewContext();
-        var result = await new CreateMemoryHandler(db, clock).HandleAsync(member.Id, 1800, null, null, "حاجة", "", null, default);
+        var result = await new CreateMemoryHandler(new UnitOfWork(db), clock).HandleAsync(member.Id, 1800, null, null, "حاجة", "", null, default);
         Assert.False(result.IsSuccess);
         Assert.Equal("memory.bad_year", result.Error!.Code);
     }
@@ -116,7 +116,7 @@ public sealed class SectionHandlersTests
     public async Task An_rsvp_updates_instead_of_duplicating()
     {
         var (db, clock, member) = NewContext();
-        var write = new EventWriteHandler(db, clock);
+        var write = new EventWriteHandler(new UnitOfWork(db), clock);
         var eventId = (await write.CreateAsync(member.Id, "لمّة", clock.UtcNow.AddDays(2), "بيتنا", Domain.Calendar.EventKind.Gathering, default)).Value;
 
         await write.RsvpAsync(member.Id, eventId, Domain.Calendar.RsvpAnswer.Yes, 2, default);
@@ -215,7 +215,7 @@ public sealed class NotificationTests
     {
         var (db, clock, admin) = NewContext();
         var hoda = ActiveMember(db, clock, "هدى", "hoda@dafter.local");
-        var send = new Dafter.Application.Chat.SendMessageHandler(db, clock);
+        var send = new Dafter.Application.Chat.SendMessageHandler(new UnitOfWork(db), clock);
 
         var original = (await send.HandleAsync(hoda.Id, "مين جاي بكرة؟", null, default)).Value;
         clock.UtcNow = clock.UtcNow.AddMinutes(1);
@@ -234,7 +234,7 @@ public sealed class NotificationTests
     {
         var (db, clock, admin) = NewContext();
         var hoda = ActiveMember(db, clock, "هدى", "hoda2@dafter.local");
-        var write = new Dafter.Application.Calendar.EventWriteHandler(db, clock);
+        var write = new Dafter.Application.Calendar.EventWriteHandler(new UnitOfWork(db), clock);
 
         var eventId = (await write.CreateAsync(admin.Id, "لمّة", clock.UtcNow.AddDays(3), "بيتنا", Domain.Calendar.EventKind.Gathering, default)).Value;
         db.Notifications.RemoveRange(db.Notifications);
@@ -252,7 +252,7 @@ public sealed class NotificationTests
     public async Task Unread_is_decided_by_the_members_own_last_seen_marker()
     {
         var (db, clock, admin) = NewContext();
-        var reader = new Dafter.Application.Notifications.NotificationReader(db, clock);
+        var reader = new Dafter.Application.Notifications.NotificationReader(new UnitOfWork(db), clock);
 
         db.Notifications.Add(Domain.Notifications.Notification.Create(admin.Id,
             Domain.Notifications.NotificationKind.MemoryNew, "memories", "ذكرى", null, null, clock.UtcNow));
@@ -261,7 +261,7 @@ public sealed class NotificationTests
         var before = await reader.FeedAsync(admin.Id, 20, default);
         Assert.Equal(1, before.Unread);
 
-        await new Dafter.Application.Notifications.MarkNotificationsSeenHandler(db, clock).HandleAsync(admin.Id, default);
+        await new Dafter.Application.Notifications.MarkNotificationsSeenHandler(new UnitOfWork(db), clock).HandleAsync(admin.Id, default);
 
         var after = await reader.FeedAsync(admin.Id, 20, default);
         Assert.Equal(0, after.Unread);
@@ -283,7 +283,7 @@ public sealed class MemoryPhotoOrderTests
         await db.SaveChangesAsync();
 
         var ids = new[] { Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid() };
-        var memoryId = (await new CreateMemoryHandler(db, clock)
+        var memoryId = (await new CreateMemoryHandler(new UnitOfWork(db), clock)
             .HandleAsync(author.Id, 1987, null, null, "أول لمّة", "", ids, default)).Value;
 
         var stored = await db.MemoryImages.Where(i => i.MemoryId == memoryId)

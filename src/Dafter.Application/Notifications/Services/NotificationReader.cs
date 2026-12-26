@@ -1,26 +1,24 @@
 using Dafter.Application.Abstractions;
 using Dafter.Application.Common;
-using Dafter.Domain.Notifications;
-using Microsoft.EntityFrameworkCore;
-
 using Dafter.Application.Notifications.Interfaces;
+using Dafter.Domain.Common;
+using Dafter.Domain.Notifications;
 
 namespace Dafter.Application.Notifications;
 
-public sealed class NotificationReader(IAppDbContext db, IClock clock) : INotificationReader
+public sealed class NotificationReader(IUnitOfWork unitOfWork, IClock clock) : INotificationReader
 {
     public async Task<NotificationFeed> FeedAsync(Guid memberId, int take, CancellationToken ct)
     {
         take = Math.Clamp(take, 1, 50);
-        var seenAt = await db.Members.Where(m => m.Id == memberId).Select(m => m.NotificationsSeenAt).FirstOrDefaultAsync(ct);
+        var member = await unitOfWork.Members.FindAsync(memberId, ct);
+        var seenAt = member?.NotificationsSeenAt;
 
-        var items = await db.Notifications.Where(n => n.MemberId == memberId)
-            .OrderByDescending(n => n.CreatedAt).Take(take)
-            .Select(n => new NotificationDto(n.Id, n.Kind.ToString(), n.Section, n.Title, n.Body, n.TargetId,
-                n.CreatedAt, seenAt == null || n.CreatedAt > seenAt.Value))
-            .ToListAsync(ct);
+        var rows = await unitOfWork.Notifications.FeedAsync(memberId, seenAt, take, ct);
+        var items = rows.Select(n => new NotificationDto(n.Id, n.Kind.ToString(), n.Section, n.Title, n.Body,
+            n.TargetId, n.CreatedAt, n.Unread)).ToList();
 
-        var unread = await db.Notifications.CountAsync(n => n.MemberId == memberId && (seenAt == null || n.CreatedAt > seenAt.Value), ct);
+        var unread = await unitOfWork.Notifications.UnreadCountAsync(memberId, seenAt, ct);
         return new NotificationFeed(items, unread);
     }
 }

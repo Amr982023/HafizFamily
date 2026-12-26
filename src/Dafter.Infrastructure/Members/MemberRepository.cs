@@ -10,6 +10,9 @@ public sealed class MemberRepository(AppDbContext db) : GenericRepository<Member
     public Task<Member?> FindByEmailAsync(string email, CancellationToken ct) =>
         db.Members.FirstOrDefaultAsync(m => m.Email == email, ct);
 
+    public Task<string?> FindNameAsync(Guid memberId, CancellationToken ct) =>
+        db.Members.Where(m => m.Id == memberId).Select(m => m.FullName).FirstOrDefaultAsync(ct);
+
     public async Task<IReadOnlyList<Member>> ListWaitingAsync(CancellationToken ct) =>
         await db.Members.AsNoTracking()
             .Where(m => m.Status == MemberStatus.Inactive && m.ActivatedAt == null)

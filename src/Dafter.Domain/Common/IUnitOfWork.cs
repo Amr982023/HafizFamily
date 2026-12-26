@@ -10,7 +10,19 @@ public interface IUnitOfWork
 
     Members.IMemberRepository Members { get; }
 
+    Auth.IAuthRepository Auth { get; }
+
     Feed.IFeedRepository Posts { get; }
+
+    Chat.IChatRepository Chat { get; }
+
+    Notifications.INotificationRepository Notifications { get; }
+
+    Calendar.ICalendarRepository Calendar { get; }
+
+    Kitchen.IKitchenRepository Kitchen { get; }
+
+    Memories.IMemoryRepository Memories { get; }
 
     ISectionYearsRepository SectionYears { get; }
 

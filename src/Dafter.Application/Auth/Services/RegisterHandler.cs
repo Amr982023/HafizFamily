@@ -1,11 +1,10 @@
 using Dafter.Application.Abstractions;
+using Dafter.Application.Auth.Interfaces;
 using Dafter.Application.Common;
 using Dafter.Domain;
 using Dafter.Domain.Auth;
+using Dafter.Domain.Common;
 using Dafter.Domain.Members;
-using Microsoft.EntityFrameworkCore;
-
-using Dafter.Application.Auth.Interfaces;
 
 namespace Dafter.Application.Auth;
 
@@ -13,7 +12,7 @@ namespace Dafter.Application.Auth;
 /// Signup. The account is created inactive and unverified; the code proves the address,
 /// the admin's activation unlocks the site. Two separate gates, neither skippable.
 /// </summary>
-public sealed class RegisterHandler(IAppDbContext db, IPasswordHasher hasher, IOtpService otp, IEmailSender email, IClock clock) : IRegisterHandler
+public sealed class RegisterHandler(IUnitOfWork unitOfWork, IPasswordHasher hasher, IOtpService otp, IEmailSender email, IClock clock) : IRegisterHandler
 {
     public async Task<Result<RegisterResponse>> HandleAsync(RegisterRequest request, string? ip, CancellationToken ct)
     {
@@ -22,19 +21,20 @@ public sealed class RegisterHandler(IAppDbContext db, IPasswordHasher hasher, IO
         if (string.IsNullOrWhiteSpace(request.FullName)) return Result<RegisterResponse>.Fail("auth.name_required", "Enter your name.");
 
         var normalized = AuthRules.Normalize(request.Email);
-        var exists = await db.Members.AnyAsync(m => m.Email == normalized, ct);
-        if (exists) return Result<RegisterResponse>.Fail("auth.email_taken", "This email already has an account. Sign in or reset the password.");
+        if (await unitOfWork.Auth.EmailExistsAsync(normalized, ct))
+            return Result<RegisterResponse>.Fail("auth.email_taken", "This email already has an account. Sign in or reset the password.");
 
         var now = clock.UtcNow;
         var member = Member.Register(request.FullName, normalized, hasher.Hash(request.Password), now);
         member.SetPhone(request.Phone);
-        db.Members.Add(member);
+        await unitOfWork.Auth.AddMemberAsync(member, ct);
 
         var (code, hash) = otp.Generate();
         var binding = Guid.NewGuid().ToString("N");
-        db.OtpCodes.Add(new OtpCode(Guid.NewGuid(), normalized, OtpPurpose.SignupVerification, hash, binding, now, now + AuthRules.OtpLifetime, ip));
+        await unitOfWork.Auth.AddOtpAsync(new OtpCode(Guid.NewGuid(), normalized, OtpPurpose.SignupVerification, hash, binding,
+            now, now + AuthRules.OtpLifetime, ip), ct);
 
-        await db.SaveChangesAsync(ct);
+        await unitOfWork.SaveChangesAsync(ct);
         await email.SendAsync(normalized, "كود تفعيل حسابك في دفتر العيلة",
             $"كودك هو {code}. صالح لمدة ١٠ دقايق، وبيتستخدم مرة واحدة.", ct);
 

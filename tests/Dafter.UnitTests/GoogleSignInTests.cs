@@ -44,7 +44,7 @@ public sealed class GoogleSignInTests
     }
 
     private static GoogleSignInHandler Handler(AppDbContext db, TestClock clock) =>
-        new(db, new StubTokens(), clock, new StubCache());
+        new(new UnitOfWork(db), new StubTokens(), clock, new StubCache());
 
     [Fact]
     public async Task A_new_google_account_is_created_but_waits_for_the_admin()
@@ -132,7 +132,7 @@ public sealed class GoogleSignInTests
         db.Members.Add(member);
         await db.SaveChangesAsync();
 
-        var login = new LoginHandler(db, new StubHasher(), new StubTokens(), clock, new StubCache());
+        var login = new LoginHandler(new UnitOfWork(db), new StubHasher(), new StubTokens(), clock, new StubCache());
         var result = await login.HandleAsync(new LoginRequest("salma@family.test", "anything"), default);
 
         Assert.False(result.IsSuccess);
