@@ -53,6 +53,24 @@ public interface IImageStore
 
 public sealed record StoredImage(byte[] Bytes, string ContentType, DateTimeOffset CreatedAt);
 
+/// <summary>
+/// Where a video's bytes live. A video is far too big for the image database, so it is kept on the
+/// server's own disk, one file per id, and the database only remembers which memory it belongs to.
+/// </summary>
+public interface IVideoStore
+{
+    /// <summary>Keeps the upload as it arrived, under a new id. Videos are not re-encoded here.</summary>
+    Task<StoredVideo> SaveAsync(Guid ownerId, Stream source, string contentType, CancellationToken cancellationToken = default);
+
+    /// <summary>The stored file for playback, or null when there is nothing under that id.</summary>
+    Task<VideoFile?> OpenAsync(Guid id, CancellationToken cancellationToken = default);
+}
+
+public sealed record StoredVideo(Guid Id, long Bytes, string ContentType);
+
+/// <summary>One video on disk: where it is, what it is, how big, and when it landed.</summary>
+public sealed record VideoFile(string Path, string ContentType, long Bytes, DateTimeOffset CreatedAt);
+
 public sealed record TokenPair(string AccessToken, DateTimeOffset AccessExpiresAt, string RefreshToken, DateTimeOffset RefreshExpiresAt);
 
 public interface ITokenIssuer

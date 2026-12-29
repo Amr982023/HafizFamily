@@ -1733,3 +1733,16 @@ select { color-scheme: light; }
 
 .memo-add-photos__row { display: flex; flex-wrap: wrap; gap: 8px; }
 .memo-add-photos__actions { display: flex; justify-content: flex-start; }
+
+/* A video on a memory: the browser's own player, full width of the page, nothing drawn over it. */
+.memo-videos { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+.memo-video { width: 100%; max-height: 420px; border-radius: 8px; background: #1c1712; display: block; }
+.memo-video--note {
+  padding: 18px; text-align: center; font-size: 13px; color: #6b5a45;
+  background: rgba(255, 253, 246, .8); border: 1px dashed rgba(120, 100, 70, .35); border-radius: 8px;
+}
+.video-chip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px;
+  background: rgba(120, 100, 70, .1); font-size: 13px; color: #4a3a28;
+}
+.video-chip__x { border: 0; background: none; cursor: pointer; color: #8e3b2e; font-size: 15px; line-height: 1; padding: 0 2px; }

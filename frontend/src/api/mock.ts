@@ -26,17 +26,17 @@ const people = [
 
 type DemoMemory = {
   id: string; year: number; month: number | null; day: number | null; title: string; body: string; createdByName: string;
-  imageIds: string[]; createdAt: string; likes: number; likedByMe: boolean; comments: number;
+  imageIds: string[]; videoIds: string[]; createdAt: string; likes: number; likedByMe: boolean; comments: number;
   mine: boolean; coverImageId: string | null;
 };
 
 /** The demo shelf. Mutable, so the edit screen has something real to save into. */
 const memoryRows: DemoMemory[] = [
-  { id: 'mm1', year: 1987, month: 4, day: 12, title: 'أول لمّة في بيت الجد', body: 'الصورة دي كانت في درج المطبخ عند عمتي ٣٠ سنة.', createdByName: 'محمود عبد الحفيظ', imageIds: ['img-a', 'img-b', 'img-c'], createdAt: now, likes: 7, likedByMe: false, comments: 2, mine: false, coverImageId: 'img-b' },
-  { id: 'mm2', year: 2026, month: null, day: null, title: 'لمّة رمضان', body: '', createdByName: 'أمين العيلة', imageIds: [], createdAt: now, likes: 0, likedByMe: false, comments: 0, mine: true, coverImageId: null },
-  { id: 'mm3', year: 2004, month: 1, day: null, title: 'عيد في البلد', body: '', createdByName: 'سعاد عبد الحفيظ', imageIds: ['img-b'], createdAt: now, likes: 4, likedByMe: true, comments: 1, mine: false, coverImageId: 'img-b' },
-  { id: 'mm4', year: 1998, month: 6, day: 29, title: 'يوم ما اتولدت', body: '', createdByName: 'محمود عبد الحفيظ', imageIds: ['img-c', 'img-a'], createdAt: now, likes: 9, likedByMe: false, comments: 3, mine: false, coverImageId: 'img-c' },
-  { id: 'mm5', year: 2019, month: 8, day: null, title: 'فرح مريم', body: '', createdByName: 'كريم', imageIds: ['img-a'], createdAt: now, likes: 5, likedByMe: false, comments: 0, mine: true, coverImageId: 'img-a' },
+  { id: 'mm1', year: 1987, month: 4, day: 12, title: 'أول لمّة في بيت الجد', body: 'الصورة دي كانت في درج المطبخ عند عمتي ٣٠ سنة.', createdByName: 'محمود عبد الحفيظ', imageIds: ['img-a', 'img-b', 'img-c'], videoIds: ['vid-1'], createdAt: now, likes: 7, likedByMe: false, comments: 2, mine: false, coverImageId: 'img-b' },
+  { id: 'mm2', year: 2026, month: null, day: null, title: 'لمّة رمضان', body: '', createdByName: 'أمين العيلة', imageIds: [], videoIds: [], createdAt: now, likes: 0, likedByMe: false, comments: 0, mine: true, coverImageId: null },
+  { id: 'mm3', year: 2004, month: 1, day: null, title: 'عيد في البلد', body: '', createdByName: 'سعاد عبد الحفيظ', imageIds: ['img-b'], videoIds: [], createdAt: now, likes: 4, likedByMe: true, comments: 1, mine: false, coverImageId: 'img-b' },
+  { id: 'mm4', year: 1998, month: 6, day: 29, title: 'يوم ما اتولدت', body: '', createdByName: 'محمود عبد الحفيظ', imageIds: ['img-c', 'img-a'], videoIds: [], createdAt: now, likes: 9, likedByMe: false, comments: 3, mine: false, coverImageId: 'img-c' },
+  { id: 'mm5', year: 2019, month: 8, day: null, title: 'فرح مريم', body: '', createdByName: 'كريم', imageIds: ['img-a'], videoIds: [], createdAt: now, likes: 5, likedByMe: false, comments: 0, mine: true, coverImageId: 'img-a' },
 ];
 
 /** The demo's door and room: who is waiting to be let in, and who is already inside. */
@@ -95,11 +95,11 @@ const routes: Array<[RegExp, unknown]> = [
     { id: 's1', weekKey: '2026-W52', title: 'حكاية بيت الجد', speakerName: 'سعاد عبد الحفيظ', audioId: '', durationSeconds: 420 },
   ]],
   [/\/api\/memories/, [
-    { id: 'mm1', year: 1987, month: 4, day: 12, title: 'أول لمّة في بيت الجد', body: 'الصورة دي كانت في درج المطبخ عند عمتي ٣٠ سنة.', createdByName: 'محمود عبد الحفيظ', imageIds: ['img-a', 'img-b', 'img-c'], createdAt: now, likes: 7, likedByMe: false, comments: 2 },
-    { id: 'mm2', year: 2026, month: null, day: null, title: 'لمّة رمضان', body: '', createdByName: 'هدى', imageIds: [], createdAt: now, likes: 0, likedByMe: false, comments: 0 },
-    { id: 'mm3', year: 2004, month: 1, day: null, title: 'عيد في البلد', body: '', createdByName: 'سعاد عبد الحفيظ', imageIds: ['img-b'], createdAt: now, likes: 4, likedByMe: true, comments: 1 },
-    { id: 'mm4', year: 1998, month: 6, day: 29, title: 'يوم ما اتولدت', body: '', createdByName: 'محمود عبد الحفيظ', imageIds: ['img-c', 'img-a'], createdAt: now, likes: 9, likedByMe: false, comments: 3 },
-    { id: 'mm5', year: 2019, month: 8, day: null, title: 'فرح مريم', body: '', createdByName: 'كريم', imageIds: ['img-a'], createdAt: now, likes: 5, likedByMe: false, comments: 0 },
+    { id: 'mm1', year: 1987, month: 4, day: 12, title: 'أول لمّة في بيت الجد', body: 'الصورة دي كانت في درج المطبخ عند عمتي ٣٠ سنة.', createdByName: 'محمود عبد الحفيظ', imageIds: ['img-a', 'img-b', 'img-c'], videoIds: ['vid-1'], createdAt: now, likes: 7, likedByMe: false, comments: 2 },
+    { id: 'mm2', year: 2026, month: null, day: null, title: 'لمّة رمضان', body: '', createdByName: 'هدى', imageIds: [], videoIds: [], createdAt: now, likes: 0, likedByMe: false, comments: 0 },
+    { id: 'mm3', year: 2004, month: 1, day: null, title: 'عيد في البلد', body: '', createdByName: 'سعاد عبد الحفيظ', imageIds: ['img-b'], videoIds: [], createdAt: now, likes: 4, likedByMe: true, comments: 1 },
+    { id: 'mm4', year: 1998, month: 6, day: 29, title: 'يوم ما اتولدت', body: '', createdByName: 'محمود عبد الحفيظ', imageIds: ['img-c', 'img-a'], videoIds: [], createdAt: now, likes: 9, likedByMe: false, comments: 3 },
+    { id: 'mm5', year: 2019, month: 8, day: null, title: 'فرح مريم', body: '', createdByName: 'كريم', imageIds: ['img-a'], videoIds: [], createdAt: now, likes: 5, likedByMe: false, comments: 0 },
   ]],
   [/\/api\/chat/, [
     { id: 'c1', authorId: 'm1', authorName: 'محمود عبد الحفيظ', body: 'العزومة الجمعة بعد المغرب. اللي جاي يقول عشان نعرف العدد.', createdAt: now, replyToId: null, replyPreview: null, reactions: ['👍', '❤️'], deleted: false, deletedByAdmin: false, canDelete: false, deleteDeadline: null },
@@ -141,12 +141,32 @@ export function installMockApi() {
       return json({ id: `img-upload-${Date.now()}`, width: 1600, height: 1200 });
     }
 
+    // A video upload in the demo gets an id back; the bytes never leave the page.
+    if (/\/api\/videos$/.test(url) && (init?.method ?? 'GET').toUpperCase() === 'POST') {
+      return json({ id: `vid-upload-${Date.now()}`, bytes: 1024 });
+    }
+
+    // The player asks for an address; in the demo it points at the family film the build ships.
+    if (/\/api\/videos\/[0-9a-z-]+\/ticket$/.test(url)) {
+      return json({ url: `${window.location.origin}/media/family.mp4`, expiresAt: now });
+    }
+
+    // Adding videos to a memory, under the same rule as the photos.
+    const memoryVideos = url.match(/\/api\/memories\/([0-9a-z-]+)\/videos$/);
+    if (memoryVideos && (init?.method ?? 'GET').toUpperCase() === 'POST') {
+      const body = JSON.parse(String(init?.body ?? '{}')) as { videoIds?: string[] };
+      const row = memoryRows.find((memory) => memory.id === memoryVideos[1]);
+      if (!row) return new Response(JSON.stringify({ title: 'memory.not_found' }), { status: 404, headers: { 'Content-Type': 'application/json' } });
+      for (const id of body.videoIds ?? []) if (!row.videoIds.includes(id)) row.videoIds.push(id);
+      return json(true);
+    }
+
     // Editing a memory in the demo: the shelf really changes, so the screen can be judged.
     const memoryEdit = url.match(/\/api\/memories\/([0-9a-z-]+)$/);
     if (memoryEdit && (init?.method ?? 'GET').toUpperCase() === 'PUT') {
       const body = JSON.parse(String(init?.body ?? '{}')) as {
         year?: number; month?: number | null; day?: number | null; title?: string; body?: string;
-        imageIds?: string[]; coverImageId?: string | null;
+        imageIds?: string[]; videoIds?: string[]; coverImageId?: string | null;
       };
       const row = memoryRows.find((memory) => memory.id === memoryEdit[1]);
       if (!row) return new Response(JSON.stringify({ title: 'memory.not_found' }), { status: 404, headers: { 'Content-Type': 'application/json' } });
@@ -157,6 +177,7 @@ export function installMockApi() {
       if (typeof body.title === 'string') row.title = body.title;
       if (typeof body.body === 'string') row.body = body.body;
       if (Array.isArray(body.imageIds)) row.imageIds = body.imageIds;
+      if (Array.isArray(body.videoIds)) row.videoIds = body.videoIds;
       row.coverImageId = body.coverImageId && row.imageIds.includes(body.coverImageId)
         ? body.coverImageId
         : (row.imageIds[0] ?? null);
@@ -261,13 +282,14 @@ export function installMockApi() {
     // A new memory in the demo really lands on the shelf, so an old year can be judged too.
     if (/\/api\/memories$/.test(url) && (init?.method ?? 'GET').toUpperCase() === 'POST') {
       const body = JSON.parse(String(init?.body ?? '{}')) as {
-        year?: number; month?: number | null; day?: number | null; title?: string; body?: string; imageIds?: string[];
+        year?: number; month?: number | null; day?: number | null; title?: string; body?: string;
+        imageIds?: string[]; videoIds?: string[];
       };
       const id = `mm-new-${Date.now()}`;
       memoryRows.unshift({
         id, year: Number(body.year), month: body.month ?? null, day: body.day ?? null,
         title: body.title ?? '', body: body.body ?? '', createdByName: 'أمين العيلة',
-        imageIds: body.imageIds ?? [], createdAt: new Date().toISOString(),
+        imageIds: body.imageIds ?? [], videoIds: body.videoIds ?? [], createdAt: new Date().toISOString(),
         likes: 0, likedByMe: false, comments: 0, mine: true,
         coverImageId: (body.imageIds ?? [])[0] ?? null,
       });

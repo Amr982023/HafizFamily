@@ -13,11 +13,14 @@ namespace Dafter.Application.Memories;
 /// </summary>
 public sealed class MemoriesService(IUnitOfWork unitOfWork, IClock clock) : IMemoriesService
 {
+    /// <summary>The shelf holds twenty photos and five videos to a memory: photos are small, videos are not.</summary>
+    private const int MaxPhotos = 20;
+    private const int MaxVideos = 5;
     public async Task<IReadOnlyList<MemoryDto>> ListAsync(Guid viewerId, int? year, int? month, int? day, CancellationToken ct)
     {
         var rows = await unitOfWork.Memories.ListAsync(viewerId, year, month, day, ct);
         return rows.Select(m => new MemoryDto(m.Id, m.Year, m.Month, m.Day, m.Title, m.Body, m.CreatedByName,
-            m.ImageIds, m.CreatedAt, m.Likes, m.LikedByMe, m.Comments, m.Mine, m.CoverImageId)).ToList();
+            m.ImageIds, m.VideoIds, m.CreatedAt, m.Likes, m.LikedByMe, m.Comments, m.Mine, m.CoverImageId)).ToList();
     }
 
     public async Task<IReadOnlyList<YearCount>> ArchiveAsync(CancellationToken ct)
@@ -41,7 +44,7 @@ public sealed class MemoriesService(IUnitOfWork unitOfWork, IClock clock) : IMem
     }
 
     public async Task<Result<Guid>> CreateAsync(Guid authorId, int year, int? month, int? day, string title, string body,
-        IReadOnlyList<Guid>? imageIds, CancellationToken ct)
+        IReadOnlyList<Guid>? imageIds, IReadOnlyList<Guid>? videoIds, CancellationToken ct)
     {
         try
         {
@@ -50,9 +53,15 @@ public sealed class MemoriesService(IUnitOfWork unitOfWork, IClock clock) : IMem
 
             var images = imageIds ?? [];
             var rows = new List<MemoryImage>();
-            for (var i = 0; i < Math.Min(images.Count, 20); i++)
+            for (var i = 0; i < Math.Min(images.Count, MaxPhotos); i++)
                 rows.Add(new MemoryImage { Id = Guid.NewGuid(), MemoryId = memory.Id, ImageId = images[i], Position = i });
             if (rows.Count > 0) await unitOfWork.Memories.AddImagesAsync(rows, ct);
+
+            var videos = videoIds ?? [];
+            var videoRows = new List<MemoryVideo>();
+            for (var i = 0; i < Math.Min(videos.Count, MaxVideos); i++)
+                videoRows.Add(new MemoryVideo { Id = Guid.NewGuid(), MemoryId = memory.Id, VideoId = videos[i], Position = i });
+            if (videoRows.Count > 0) await unitOfWork.Memories.AddVideosAsync(videoRows, ct);
 
             // Until someone picks another one, the cover is the first photo.
             memory.SetCover(images.Count > 0 ? images[0] : null);
@@ -76,7 +85,8 @@ public sealed class MemoriesService(IUnitOfWork unitOfWork, IClock clock) : IMem
     /// A null photo list leaves the photos alone.
     /// </summary>
     public async Task<Result<bool>> EditAsync(Guid actorId, bool isAdmin, Guid memoryId, int year, int? month, int? day,
-        string title, string body, IReadOnlyList<Guid>? imageIds, Guid? coverImageId, CancellationToken ct)
+        string title, string body, IReadOnlyList<Guid>? imageIds, IReadOnlyList<Guid>? videoIds, Guid? coverImageId,
+        CancellationToken ct)
     {
         var memory = await unitOfWork.Memories.FindMemoryAsync(memoryId, ct);
         if (memory is null) return Result<bool>.Fail("memory.not_found", "الذكرى مش موجودة.");
@@ -97,7 +107,7 @@ public sealed class MemoriesService(IUnitOfWork unitOfWork, IClock clock) : IMem
 
         if (imageIds is not null)
         {
-            photos = imageIds.Take(20).Distinct().ToList();
+            photos = imageIds.Take(MaxPhotos).Distinct().ToList();
             var dropped = current.Where(row => !photos.Contains(row.ImageId)).ToList();
             if (dropped.Count > 0) unitOfWork.Memories.RemoveImages(dropped);
 
@@ -112,6 +122,27 @@ public sealed class MemoriesService(IUnitOfWork unitOfWork, IClock clock) : IMem
             }
 
             if (added.Count > 0) await unitOfWork.Memories.AddImagesAsync(added, ct);
+        }
+
+        // The videos follow the same rule as the photos: the set sent is the whole set.
+        var currentVideos = await unitOfWork.Memories.VideosAsync(memoryId, ct);
+        if (videoIds is not null)
+        {
+            var videos = videoIds.Take(MaxVideos).Distinct().ToList();
+            var droppedVideos = currentVideos.Where(row => !videos.Contains(row.VideoId)).ToList();
+            if (droppedVideos.Count > 0) unitOfWork.Memories.RemoveVideos(droppedVideos);
+
+            var addedVideos = new List<MemoryVideo>();
+            for (var position = 0; position < videos.Count; position++)
+            {
+                var row = currentVideos.FirstOrDefault(x => x.VideoId == videos[position]);
+                if (row is null)
+                    addedVideos.Add(new MemoryVideo { Id = Guid.NewGuid(), MemoryId = memoryId, VideoId = videos[position], Position = position });
+                else
+                    row.Position = position;
+            }
+
+            if (addedVideos.Count > 0) await unitOfWork.Memories.AddVideosAsync(addedVideos, ct);
         }
 
         // The cover is one of the photos. If it was taken away, the first one left takes its place,
@@ -150,6 +181,29 @@ public sealed class MemoriesService(IUnitOfWork unitOfWork, IClock clock) : IMem
         // A memory that had no photos takes the first one added as its cover on the shelf.
         if (memory.CoverImageId is null) memory.SetCover(fresh[0]);
         unitOfWork.Memories.Update(memory);
+        await unitOfWork.SaveChangesAsync(ct);
+        return Result<bool>.Ok(true);
+    }
+
+    public async Task<Result<bool>> AddVideosAsync(Guid memoryId, IReadOnlyList<Guid> videoIds, CancellationToken ct)
+    {
+        var memory = await unitOfWork.Memories.FindMemoryAsync(memoryId, ct);
+        if (memory is null) return Result<bool>.Fail("memory.not_found", "الذكرى مش موجودة.");
+
+        var wanted = (videoIds ?? []).Where(id => id != Guid.Empty).Distinct().ToList();
+        if (wanted.Count == 0) return Result<bool>.Fail("memory.no_videos", "اختار فيديو الأول.");
+
+        var current = await unitOfWork.Memories.VideosAsync(memoryId, ct);
+        var have = current.Select(row => row.VideoId).ToHashSet();
+        var fresh = wanted.Where(id => !have.Contains(id)).Take(Math.Max(0, MaxVideos - current.Count)).ToList();
+        if (fresh.Count == 0) return Result<bool>.Ok(true);
+
+        var position = current.Count == 0 ? 0 : current.Max(row => row.Position) + 1;
+        var added = fresh.Select((videoId, index) => new MemoryVideo
+        {
+            Id = Guid.NewGuid(), MemoryId = memoryId, VideoId = videoId, Position = position + index
+        }).ToList();
+        await unitOfWork.Memories.AddVideosAsync(added, ct);
         await unitOfWork.SaveChangesAsync(ct);
         return Result<bool>.Ok(true);
     }

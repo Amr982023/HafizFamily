@@ -22,7 +22,7 @@ public sealed class AddMemoryPhotosTests
         await db.SaveChangesAsync();
 
         var memoryId = (await new MemoriesService(new UnitOfWork(db), new TestClock())
-            .CreateAsync(author.Id, 1987, null, null, "أول لمّة", "في بيت الجد", photos, default)).Value;
+            .CreateAsync(author.Id, 1987, null, null, "أول لمّة", "في بيت الجد", photos, null, default)).Value;
 
         return (db, author, other, memoryId);
     }

@@ -21,17 +21,22 @@ public sealed class MemoriesController(IMemoriesService memories) : ApiControlle
 
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] MemoryRequest request, CancellationToken ct) =>
-        CreatedFrom(await memories.CreateAsync(MemberId, request.Year, request.Month, request.Day, request.Title, request.Body, request.ImageIds, ct), "/api/memories");
+        CreatedFrom(await memories.CreateAsync(MemberId, request.Year, request.Month, request.Day, request.Title, request.Body, request.ImageIds, request.VideoIds, ct), "/api/memories");
 
     /// <summary>The writer of the memory, or the admin. The photo set sent replaces the old one.</summary>
     [HttpPut("{id:guid}")]
     public async Task<IActionResult> Edit(Guid id, [FromBody] MemoryRequest request, CancellationToken ct) =>
-        FromResult(await memories.EditAsync(MemberId, IsAdmin, id, request.Year, request.Month, request.Day, request.Title, request.Body, request.ImageIds, request.CoverImageId, ct));
+        FromResult(await memories.EditAsync(MemberId, IsAdmin, id, request.Year, request.Month, request.Day, request.Title, request.Body, request.ImageIds, request.VideoIds, request.CoverImageId, ct));
 
     /// <summary>Anyone in the family can put more photos on a memory; the words stay with the writer.</summary>
     [HttpPost("{id:guid}/images")]
     public async Task<IActionResult> AddImages(Guid id, [FromBody] AddMemoryImagesRequest request, CancellationToken ct) =>
         FromResult(await memories.AddImagesAsync(id, request.ImageIds, ct));
+
+    /// <summary>Anyone in the family can put a video on a memory, under the same rule as the photos.</summary>
+    [HttpPost("{id:guid}/videos")]
+    public async Task<IActionResult> AddVideos(Guid id, [FromBody] AddMemoryVideosRequest request, CancellationToken ct) =>
+        FromResult(await memories.AddVideosAsync(id, request.VideoIds, ct));
 
     [HttpGet("games")]
     public async Task<IActionResult> Games(CancellationToken ct) => Ok(await memories.GamesAsync(MemberId, ct));
@@ -57,8 +62,9 @@ public sealed class MemoriesController(IMemoriesService memories) : ApiControlle
 }
 
 public sealed record MemoryRequest(int Year, int? Month, int? Day, string Title, string Body,
-    IReadOnlyList<Guid>? ImageIds, Guid? CoverImageId = null);
+    IReadOnlyList<Guid>? ImageIds, IReadOnlyList<Guid>? VideoIds, Guid? CoverImageId = null);
 public sealed record AddMemoryImagesRequest(IReadOnlyList<Guid> ImageIds);
+public sealed record AddMemoryVideosRequest(IReadOnlyList<Guid> VideoIds);
 public sealed record GameRequest(Guid ImageId, string? Hint);
 public sealed record GuessRequest(string Text);
 public sealed record StoryRequest(string WeekKey, string Title, Guid AudioId, int DurationSeconds);

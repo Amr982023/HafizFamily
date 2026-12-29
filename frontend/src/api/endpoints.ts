@@ -26,7 +26,7 @@ export interface Dish {
 }
 export interface Memory {
   id: string; year: number; month: number | null; day: number | null; title: string; body: string; createdByName: string;
-  imageIds: string[]; createdAt: string; likes: number; likedByMe: boolean; comments: number;
+  imageIds: string[]; videoIds: string[]; createdAt: string; likes: number; likedByMe: boolean; comments: number;
   mine: boolean; coverImageId: string | null;
 }
 export interface Game {
@@ -134,14 +134,17 @@ export const memories = {
   like: (id: string) => request<boolean>(`/api/memories/${id}/like`, { method: 'POST' }),
   years: () => request<number[]>('/api/memories/years'),
   archive: () => request<YearCountRow[]>('/api/memories/archive'),
-  create: (payload: { year: number; month?: number | null; day?: number | null; title: string; body: string; imageIds: string[] }) =>
+  create: (payload: { year: number; month?: number | null; day?: number | null; title: string; body: string; imageIds: string[]; videoIds?: string[] }) =>
     request<string>('/api/memories', { method: 'POST', body: JSON.stringify(payload) }),
   /** The writer of the memory, or the admin. The photo set sent replaces the old one. */
-  update: (id: string, payload: { year: number; month?: number | null; day?: number | null; title: string; body: string; imageIds: string[]; coverImageId?: string | null }) =>
+  update: (id: string, payload: { year: number; month?: number | null; day?: number | null; title: string; body: string; imageIds: string[]; videoIds?: string[]; coverImageId?: string | null }) =>
     request<boolean>(`/api/memories/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
   /** Anyone in the family can put more photos on a memory; the words stay with the writer. */
   addImages: (id: string, imageIds: string[]) =>
     request<boolean>(`/api/memories/${id}/images`, { method: 'POST', body: JSON.stringify({ imageIds }) }),
+  /** And videos, under the same rule: the family adds them, the writer keeps the words. */
+  addVideos: (id: string, videoIds: string[]) =>
+    request<boolean>(`/api/memories/${id}/videos`, { method: 'POST', body: JSON.stringify({ videoIds }) }),
   games: () => request<Game[]>('/api/memories/games'),
   openGame: (imageId: string, hint?: string) =>
     request<string>('/api/memories/games', { method: 'POST', body: JSON.stringify({ imageId, hint }) }),
@@ -266,6 +269,36 @@ export async function uploadImage(file: File): Promise<string> {
   if (!response.ok) throw new Error('upload_failed');
   const body = (await response.json()) as { id: string };
   return body.id;
+}
+
+/**
+ * A video is uploaded as it is; the server keeps the bytes on disk and gives back an id.
+ * `maxBytes` here is the server's ceiling, so the picker can say why a file was refused.
+ */
+export async function uploadVideo(file: File): Promise<string> {
+  const form = new FormData();
+  form.append('file', file);
+  const token = getAccessToken();
+  const response = await fetch(`${api.base}/api/videos`, {
+    method: 'POST',
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    body: form,
+  });
+  if (!response.ok) {
+    const body = (await response.json().catch(() => ({}))) as { error?: string };
+    throw new Error(body.error ?? 'upload_failed');
+  }
+  const body = (await response.json()) as { id: string };
+  return body.id;
+}
+
+/**
+ * A player cannot send the login header, so the API hands out a short-lived address for one video.
+ * It is minted per open, so a link that leaks stops working on its own.
+ */
+export async function videoUrl(id: string): Promise<string> {
+  const body = await request<{ url: string; expiresAt: string }>(`/api/videos/${id}/ticket`);
+  return /^https?:/.test(body.url) ? body.url : `${api.base}${body.url}`;
 }
 
 export async function downloadBook(year: number): Promise<void> {

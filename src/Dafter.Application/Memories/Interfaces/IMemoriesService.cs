@@ -23,13 +23,17 @@ public interface IMemoriesService
     Task<IReadOnlyList<VoiceStoryDto>> StoriesAsync(CancellationToken ct);
 
     Task<Result<Guid>> CreateAsync(Guid authorId, int year, int? month, int? day, string title, string body,
-        IReadOnlyList<Guid>? imageIds, CancellationToken ct);
+        IReadOnlyList<Guid>? imageIds, IReadOnlyList<Guid>? videoIds, CancellationToken ct);
 
     Task<Result<bool>> EditAsync(Guid actorId, bool isAdmin, Guid memoryId, int year, int? month, int? day,
-        string title, string body, IReadOnlyList<Guid>? imageIds, Guid? coverImageId, CancellationToken ct);
+        string title, string body, IReadOnlyList<Guid>? imageIds, IReadOnlyList<Guid>? videoIds, Guid? coverImageId,
+        CancellationToken ct);
 
     /// <summary>Anyone in the family may put more photos on a memory. The words stay with the writer.</summary>
     Task<Result<bool>> AddImagesAsync(Guid memoryId, IReadOnlyList<Guid> imageIds, CancellationToken ct);
+
+    /// <summary>And more videos, under the same rule: the family adds them, the writer keeps the words.</summary>
+    Task<Result<bool>> AddVideosAsync(Guid memoryId, IReadOnlyList<Guid> videoIds, CancellationToken ct);
 
     Task<Result<Guid>> OpenGameAsync(Guid authorId, Guid imageId, string? hint, CancellationToken ct);
 

@@ -11,6 +11,13 @@ export function photosLabel(count: number): string {
   return `${count} صور`;
 }
 
+/** Videos inflect like the photos do: one, two, then the plain number. */
+export function videosLabel(count: number): string {
+  if (count === 1) return 'فيديو واحد';
+  if (count === 2) return 'فيديوهين';
+  return `${count} فيديو`;
+}
+
 export function memoriesLabel(count: number): string {
   if (count === 1) return 'ذكرى واحدة';
   if (count === 2) return 'ذكرتين';

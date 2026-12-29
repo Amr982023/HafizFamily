@@ -2,8 +2,8 @@ namespace Dafter.Domain.Memories;
 
 /// <summary>One memory as the shelf lists it: the words, who wrote them, and the photos beside them.</summary>
 public sealed record MemoryRow(Guid Id, int Year, int? Month, int? Day, string Title, string Body, string CreatedByName,
-    IReadOnlyList<Guid> ImageIds, DateTimeOffset CreatedAt, int Likes, bool LikedByMe, int Comments, bool Mine,
-    Guid? CoverImageId);
+    IReadOnlyList<Guid> ImageIds, IReadOnlyList<Guid> VideoIds, DateTimeOffset CreatedAt, int Likes, bool LikedByMe,
+    int Comments, bool Mine, Guid? CoverImageId);
 
 /// <summary>One year on the shelf, with what it holds.</summary>
 public sealed record YearCountRow(int Year, int Count, int Photos);
@@ -29,6 +29,12 @@ public interface IMemoryRepository : Common.IRepository<Memory>
     Task AddMemoryAsync(Memory memory, CancellationToken ct);
 
     Task AddImagesAsync(IReadOnlyList<MemoryImage> images, CancellationToken ct);
+
+    Task AddVideosAsync(IReadOnlyList<MemoryVideo> videos, CancellationToken ct);
+
+    Task<IReadOnlyList<MemoryVideo>> VideosAsync(Guid memoryId, CancellationToken ct);
+
+    void RemoveVideos(IEnumerable<MemoryVideo> videos);
 
     Task<IReadOnlyList<MemoryImage>> ImagesAsync(Guid memoryId, CancellationToken ct);
 

@@ -30,7 +30,7 @@ public sealed class MemoryDateTests
     {
         var (db, clock, author) = await SeedAsync();
 
-        var id = (await new MemoriesService(new UnitOfWork(db), clock).CreateAsync(author.Id, 1987, 3, 14, "عيد ميلاد الجد", "", null, default)).Value;
+        var id = (await new MemoriesService(new UnitOfWork(db), clock).CreateAsync(author.Id, 1987, 3, 14, "عيد ميلاد الجد", "", null, null, default)).Value;
 
         var memory = await db.Memories.SingleAsync(m => m.Id == id);
         Assert.Equal(1987, memory.Year);
@@ -43,7 +43,7 @@ public sealed class MemoryDateTests
     {
         var (db, clock, author) = await SeedAsync();
 
-        var result = await new MemoriesService(new UnitOfWork(db), clock).CreateAsync(author.Id, 1987, null, 14, "يوم بلا شهر", "", null, default);
+        var result = await new MemoriesService(new UnitOfWork(db), clock).CreateAsync(author.Id, 1987, null, 14, "يوم بلا شهر", "", null, null, default);
 
         Assert.False(result.IsSuccess);
         Assert.Equal("memory.day_needs_month", result.Error!.Code);
@@ -54,7 +54,7 @@ public sealed class MemoryDateTests
     {
         var (db, clock, author) = await SeedAsync();
 
-        var result = await new MemoriesService(new UnitOfWork(db), clock).CreateAsync(author.Id, 1987, 2, 31, "تلاتين فبراير", "", null, default);
+        var result = await new MemoriesService(new UnitOfWork(db), clock).CreateAsync(author.Id, 1987, 2, 31, "تلاتين فبراير", "", null, null, default);
 
         Assert.False(result.IsSuccess);
         Assert.Equal("memory.bad_day", result.Error!.Code);
@@ -64,9 +64,9 @@ public sealed class MemoryDateTests
     public async Task Editing_can_take_the_date_back_to_a_bare_year()
     {
         var (db, clock, author) = await SeedAsync();
-        var id = (await new MemoriesService(new UnitOfWork(db), clock).CreateAsync(author.Id, 1987, 3, 14, "عيد ميلاد الجد", "", null, default)).Value;
+        var id = (await new MemoriesService(new UnitOfWork(db), clock).CreateAsync(author.Id, 1987, 3, 14, "عيد ميلاد الجد", "", null, null, default)).Value;
 
-        var result = await new MemoriesService(new UnitOfWork(db), clock).EditAsync(author.Id, false, id, 1987, null, null, "عيد ميلاد الجد", "", null, null, default);
+        var result = await new MemoriesService(new UnitOfWork(db), clock).EditAsync(author.Id, false, id, 1987, null, null, "عيد ميلاد الجد", "", null, null, null, default);
 
         Assert.True(result.IsSuccess);
         var memory = await db.Memories.SingleAsync(m => m.Id == id);
@@ -79,8 +79,8 @@ public sealed class MemoryDateTests
     {
         var (db, clock, author) = await SeedAsync();
         var create = new MemoriesService(new UnitOfWork(db), clock);
-        var bare = (await create.CreateAsync(author.Id, 1987, null, null, "سنة بس", "", null, default)).Value;
-        var dated = (await create.CreateAsync(author.Id, 1987, 3, 14, "يوم محدد", "", null, default)).Value;
+        var bare = (await create.CreateAsync(author.Id, 1987, null, null, "سنة بس", "", null, null, default)).Value;
+        var dated = (await create.CreateAsync(author.Id, 1987, 3, 14, "يوم محدد", "", null, null, default)).Value;
         var reader = new MemoriesService(new UnitOfWork(db), clock);
 
         var yearOnly = await reader.ListAsync(author.Id, 1987, null, null, default);
@@ -102,9 +102,9 @@ public sealed class MemoryDateTests
     {
         var (db, clock, author) = await SeedAsync();
         var create = new MemoriesService(new UnitOfWork(db), clock);
-        await create.CreateAsync(author.Id, 2019, null, null, "قديمة", "", null, default);
-        await create.CreateAsync(author.Id, 1998, 6, 29, "أقدم", "", null, default);
-        await create.CreateAsync(author.Id, 2024, null, null, "أحدث", "", null, default);
+        await create.CreateAsync(author.Id, 2019, null, null, "قديمة", "", null, null, default);
+        await create.CreateAsync(author.Id, 1998, 6, 29, "أقدم", "", null, null, default);
+        await create.CreateAsync(author.Id, 2024, null, null, "أحدث", "", null, null, default);
 
         var years = await new SectionsService(new UnitOfWork(db)).YearsAsync("memories", default);
 

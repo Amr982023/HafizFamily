@@ -22,6 +22,7 @@ public sealed partial class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<Domain.Memories.Memory> Memories => Set<Domain.Memories.Memory>();
     public DbSet<Domain.Memories.MemoryImage> MemoryImages => Set<Domain.Memories.MemoryImage>();
+    public DbSet<Domain.Memories.MemoryVideo> MemoryVideos => Set<Domain.Memories.MemoryVideo>();
     public DbSet<Domain.Memories.GuessGame> GuessGames => Set<Domain.Memories.GuessGame>();
     public DbSet<Domain.Memories.Guess> Guesses => Set<Domain.Memories.Guess>();
     public DbSet<Domain.Memories.VoiceStory> VoiceStories => Set<Domain.Memories.VoiceStory>();
@@ -55,6 +56,7 @@ public sealed partial class AppDbContext(DbContextOptions<AppDbContext> options)
         modelBuilder.ApplyConfiguration(new DishVoteConfiguration());
         modelBuilder.ApplyConfiguration(new MemoryConfiguration());
         modelBuilder.ApplyConfiguration(new MemoryImageConfiguration());
+        modelBuilder.ApplyConfiguration(new MemoryVideoConfiguration());
         modelBuilder.ApplyConfiguration(new GuessGameConfiguration());
         modelBuilder.ApplyConfiguration(new GuessConfiguration());
         modelBuilder.ApplyConfiguration(new VoiceStoryConfiguration());

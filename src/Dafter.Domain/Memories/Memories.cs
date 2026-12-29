@@ -71,6 +71,15 @@ public sealed class MemoryImage
     public int Position { get; set; }
 }
 
+/// <summary>A video beside the photos on a memory. The bytes live on the server's disk, not here.</summary>
+public sealed class MemoryVideo
+{
+    public Guid Id { get; set; }
+    public Guid MemoryId { get; set; }
+    public Guid VideoId { get; set; }
+    public int Position { get; set; }
+}
+
 /// <summary>The "who is this?" game: an old photo, guesses, then a reveal by the uploader or the admin.</summary>
 public sealed class GuessGame
 {

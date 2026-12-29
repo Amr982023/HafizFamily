@@ -748,6 +748,28 @@ namespace Dafter.Infrastructure.Persistence.Migrations
                     b.ToTable("memory_images", (string)null);
                 });
 
+            modelBuilder.Entity("Dafter.Domain.Memories.MemoryVideo", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("MemoryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("VideoId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MemoryId");
+
+                    b.ToTable("memory_videos", (string)null);
+                });
+
             modelBuilder.Entity("Dafter.Domain.Memories.VoiceStory", b =>
                 {
                     b.Property<Guid>("Id")

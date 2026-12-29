@@ -3,9 +3,11 @@ import { memories, type Game, type Memory, type SectionFilter } from '../../api/
 import { Filters, MONTHS, daysIn } from '../../components/Filters';
 import { Engagement } from '../../components/Engagement';
 import { ImagePicker } from '../../components/ImagePicker';
+import { VideoPicker } from '../../components/VideoPicker';
+import { MemoryVideo } from '../../components/MemoryVideo';
 import { Gallery } from '../../components/Gallery';
 import { Photo } from '../../components/Photo';
-import { MemoriesLeft, photosLabel } from '../../components/leftpages';
+import { MemoriesLeft, photosLabel, videosLabel } from '../../components/leftpages';
 import { useAuth } from '../../auth/AuthContext';
 import { SECTIONS } from '../../sections';
 import { SectionPage } from './SectionPage';
@@ -26,12 +28,17 @@ export function MemoriesPage() {
   const [games, setGames] = useState<Game[]>([]);
   const [form, setForm] = useState({ ...emptyDate(), title: '', body: '' });
   const [images, setImages] = useState<string[]>([]);
+  const [videos, setVideos] = useState<string[]>([]);
   const [guess, setGuess] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   // Adding photos is open to the whole family, not only the memory's writer.
   const [addingPhotos, setAddingPhotos] = useState(false);
   const [newPhotos, setNewPhotos] = useState<string[]>([]);
   const [addingPhotosBusy, setAddingPhotosBusy] = useState(false);
+  // Videos follow the same rule as photos: anyone in the family adds them, the words stay with the writer.
+  const [addingVideos, setAddingVideos] = useState(false);
+  const [newVideos, setNewVideos] = useState<string[]>([]);
+  const [addingVideosBusy, setAddingVideosBusy] = useState(false);
   // A memory opens at the top of the notebook: the card you tapped may be far down the page, and
   // the opened memory starts at its first line, not wherever you happened to be scrolled.
   useEffect(() => {
@@ -41,6 +48,7 @@ export function MemoriesPage() {
   const [saving, setSaving] = useState(false);
   const [edit, setEdit] = useState({ ...emptyDate(), title: '', body: '' });
   const [editImages, setEditImages] = useState<string[]>([]);
+  const [editVideos, setEditVideos] = useState<string[]>([]);
   const [editCover, setEditCover] = useState<string | null>(null);
 
   async function load(sectionFilter: SectionFilter = filter) {
@@ -66,10 +74,11 @@ export function MemoriesPage() {
     try {
       await memories.create({
         year: form.year, month: form.month, day: form.day,
-        title: form.title, body: form.body, imageIds: images,
+        title: form.title, body: form.body, imageIds: images, videoIds: videos,
       });
       setForm({ ...emptyDate(), title: '', body: '' });
       setImages([]);
+      setVideos([]);
       setYearsVersion((version) => version + 1);
       await load();
     } catch {
@@ -82,6 +91,7 @@ export function MemoriesPage() {
   function startEdit(memory: Memory) {
     setEdit({ year: memory.year, month: memory.month, day: memory.day, title: memory.title, body: memory.body });
     setEditImages(memory.imageIds);
+    setEditVideos(memory.videoIds);
     setEditCover(coverOf(memory));
     setError(null);
     setEditing(true);
@@ -107,6 +117,7 @@ export function MemoriesPage() {
         title: edit.title.trim(),
         body: edit.body,
         imageIds: editImages,
+        videoIds: editVideos,
         coverImageId: editCover,
       });
       setEditing(false);
@@ -135,6 +146,22 @@ export function MemoriesPage() {
     }
   }
 
+  async function saveNewVideos() {
+    if (!opened || newVideos.length === 0) return;
+    setAddingVideosBusy(true);
+    setError(null);
+    try {
+      await memories.addVideos(opened.id, newVideos);
+      setNewVideos([]);
+      setAddingVideos(false);
+      await load();
+    } catch {
+      setError('الفيديو مش راضي يتضاف. جرّب تاني.');
+    } finally {
+      setAddingVideosBusy(false);
+    }
+  }
+
   return (
     <SectionPage section={section} left={<MemoriesLeft refreshKey={yearsVersion} />}>
       {opened ? (
@@ -142,6 +169,7 @@ export function MemoriesPage() {
           <div className="memo-bar">
             <button className="btn btn--ghost" onClick={() => {
               setOpen(null); setEditing(false); setAddingPhotos(false); setNewPhotos([]);
+              setAddingVideos(false); setNewVideos([]);
             }}>→ رجوع لرفّ الذكريات</button>
             {(opened.mine || isAdmin) && !editing && (
               <button className="btn btn--ghost" onClick={() => startEdit(opened)}>تعديل الذكرى</button>
@@ -149,6 +177,11 @@ export function MemoriesPage() {
             {!editing && (
               <button className="btn btn--ghost" onClick={() => setAddingPhotos((open) => !open)}>
                 {addingPhotos ? 'إلغاء الصور' : 'أضف صور'}
+              </button>
+            )}
+            {!editing && (
+              <button className="btn btn--ghost" onClick={() => setAddingVideos((open) => !open)}>
+                {addingVideos ? 'إلغاء الفيديو' : 'أضف فيديو'}
               </button>
             )}
           </div>
@@ -199,6 +232,9 @@ export function MemoriesPage() {
               </div>
               {editImages.length === 0 && <div className="tiny" style={{ marginTop: 6 }}>من غير صور، الغلاف هيفضل فاضي.</div>}
 
+              <div className="memo-edit__label">فيديوهات — بتتشغّل جوّه الذكرى، والغلاف بيفضل صورة</div>
+              <VideoPicker value={editVideos} onChange={setEditVideos} max={Math.max(1, 5 - editVideos.length)} />
+
               <div className="memo-edit__actions">
                 <button className="btn btn--gold" type="submit" disabled={saving || !edit.title.trim()}>
                   {saving ? 'بيحفظ…' : 'احفظ التعديل'}
@@ -215,6 +251,11 @@ export function MemoriesPage() {
                 <h2 className="memo-page__title">{opened.title}</h2>
               </div>
               <Gallery imageIds={opened.imageIds} />
+              {opened.videoIds.length > 0 && (
+                <div className="memo-videos">
+                  {opened.videoIds.map((id) => <MemoryVideo key={id} videoId={id} />)}
+                </div>
+              )}
               {addingPhotos && (
                 <div className="memo-add-photos">
                   <div className="tiny">
@@ -243,6 +284,20 @@ export function MemoriesPage() {
                   </div>
                 </div>
               )}
+              {addingVideos && (
+                <div className="memo-add-photos">
+                  <div className="tiny">
+                    أي حد في العيلة يقدر يضيف فيديو للذكرى دي. الكلام بيفضل لصاحبها.
+                  </div>
+                  <VideoPicker value={newVideos} onChange={setNewVideos} max={Math.max(1, 5 - opened.videoIds.length)} />
+                  <div className="memo-add-photos__actions">
+                    <button className="btn btn--gold" type="button" disabled={addingVideosBusy || newVideos.length === 0}
+                      onClick={() => void saveNewVideos()}>
+                      {addingVideosBusy ? 'بيضيف…' : `أضف الفيديو${newVideos.length > 0 ? ` (${newVideos.length})` : ''}`}
+                    </button>
+                  </div>
+                </div>
+              )}
               {opened.body && <p className="memo-page__body">{opened.body}</p>}
               <div className="tiny" style={{ marginTop: 8 }}>أضافها {opened.createdByName}</div>
               <Engagement target="memory" id={opened.id} likes={opened.likes} comments={opened.comments}
@@ -267,6 +322,7 @@ export function MemoriesPage() {
                   <span className="memo-book__meta">
                     {memory.month ? `${shortDate(memory)} · ` : ''}
                     {photosLabel(memory.imageIds.length)}
+                    {memory.videoIds.length > 0 ? ` · ${videosLabel(memory.videoIds.length)}` : ''}
                     {memory.comments > 0 ? ` · ${memory.comments} تعليق` : ''}
                   </span>
                 </span>
@@ -300,6 +356,9 @@ export function MemoriesPage() {
               style={{ width: '100%', marginTop: 8, borderRadius: 8, border: '1px solid rgba(120,100,70,.3)', padding: 10, background: 'rgba(255,255,255,.6)', fontFamily: 'inherit' }} />
             <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginTop: 10, flexWrap: 'wrap' }}>
               <ImagePicker value={images} onChange={setImages} label="صور (أكتر من واحدة)" multiple max={20} />
+            <div style={{ marginTop: 8 }}>
+              <VideoPicker value={videos} onChange={setVideos} max={5} />
+            </div>
               <div style={{ flex: 1 }} />
               <button className="btn btn--gold" type="submit">أضف ذكرى</button>
             </div>

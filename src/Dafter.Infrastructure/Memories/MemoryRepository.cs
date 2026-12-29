@@ -21,6 +21,7 @@ public sealed class MemoryRepository(AppDbContext db) : GenericRepository<Memory
             .Select(m => new MemoryRow(m.Id, m.Year, m.Month, m.Day, m.Title, m.Body,
                 db.Members.Where(x => x.Id == m.CreatedById).Select(x => x.FullName).FirstOrDefault() ?? "",
                 db.MemoryImages.Where(i => i.MemoryId == m.Id).OrderBy(i => i.Position).Select(i => i.ImageId).ToList(),
+                db.MemoryVideos.Where(v => v.MemoryId == m.Id).OrderBy(v => v.Position).Select(v => v.VideoId).ToList(),
                 m.CreatedAt,
                 db.Reactions.Count(r => r.Target == ReactionTarget.Memory && r.TargetId == m.Id),
                 db.Reactions.Any(r => r.Target == ReactionTarget.Memory && r.TargetId == m.Id && r.MemberId == viewerId),
@@ -84,6 +85,14 @@ public sealed class MemoryRepository(AppDbContext db) : GenericRepository<Memory
         await db.MemoryImages.Where(i => i.MemoryId == memoryId).OrderBy(i => i.Position).ToListAsync(ct);
 
     public void RemoveImages(IEnumerable<MemoryImage> images) => db.MemoryImages.RemoveRange(images);
+
+    public async Task AddVideosAsync(IReadOnlyList<MemoryVideo> videos, CancellationToken ct) =>
+        await db.MemoryVideos.AddRangeAsync(videos, ct);
+
+    public async Task<IReadOnlyList<MemoryVideo>> VideosAsync(Guid memoryId, CancellationToken ct) =>
+        await db.MemoryVideos.Where(v => v.MemoryId == memoryId).OrderBy(v => v.Position).ToListAsync(ct);
+
+    public void RemoveVideos(IEnumerable<MemoryVideo> videos) => db.MemoryVideos.RemoveRange(videos);
 
     public Task<GuessGame?> FindGameAsync(Guid gameId, CancellationToken ct) =>
         db.GuessGames.FirstOrDefaultAsync(g => g.Id == gameId, ct);

@@ -24,3 +24,6 @@ appsettings.Development.json
 .idea/
 node_modules/
 *.user
+
+# uploaded videos live beside the app, never in the repository
+App_Data/
