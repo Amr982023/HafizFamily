@@ -1,6 +1,5 @@
 using System.Security.Cryptography;
 using System.Text;
-using Dafter.Application.Abstractions;
 using Dafter.Application.Videos.Interfaces;
 using Microsoft.Extensions.Options;
 
@@ -12,7 +11,7 @@ namespace Dafter.Infrastructure.Security;
 /// on its own. A player cannot send the login header, and this is the smallest thing that lets it
 /// fetch a video without making the video public.
 /// </summary>
-public sealed class HmacVideoTicket(IOptions<JwtOptions> options, IClock clock) : IVideoTicket
+public sealed class HmacVideoTicket(IOptions<JwtOptions> options) : IVideoTicket
 {
     private readonly byte[] _key = Encoding.UTF8.GetBytes(
         string.IsNullOrWhiteSpace(options.Value.SigningKey) ? new string('x', 64) : options.Value.SigningKey);

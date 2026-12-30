@@ -26,7 +26,7 @@ public sealed class FileVideoStore(IOptions<VideoOptions> options) : IVideoStore
             throw new InvalidDataException("unsupported_video_type");
 
         var folder = Folder();
-        Directory.CreateDirectory(folder);
+        System.IO.Directory.CreateDirectory(folder);
 
         var id = Guid.NewGuid();
         var path = Path.Combine(folder, $"{id:N}{extension}");
